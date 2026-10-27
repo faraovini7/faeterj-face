@@ -180,7 +180,8 @@ export function AlunosPainel() {
                   {aluno.periodo}º período · {MODULOS[aluno.periodo]}
                 </p>
                 <p className="text-sm text-[#3e5a73]">
-                  {hoje ? idadePorExtenso(calcularIdade(aluno.nascimento, hoje)) : "Idade"} · {aluno.matricula}
+                  {hoje ? `${idadePorExtenso(calcularIdade(aluno.nascimento, hoje))} · ` : ""}
+                  {aluno.matricula}
                 </p>
               </div>
             </div>

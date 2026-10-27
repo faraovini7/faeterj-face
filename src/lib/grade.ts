@@ -68,8 +68,8 @@ export const GRADE: Aula[] = [
   p2(2, 1, "Modelagem conceitual de dados", "Laboratório de Informática", "60 horas"),
   p2(2, 2, "Programação e Design para Web I", "Laboratório de Informática", "60 horas"),
   p2(3, 1, "Estatística Aplicada", "Sala 2", "40 horas"),
-  p2(3, 2, "Gestão Ambiental e Responsabilidade Social", "Sala 6", "40 horas"),
-  p2(4, 1, "Fundamentos de Redes de Computadores", "Laboratório de Redes", "80 horas"),
+  p2(3, 2, "Gestão Ambiental e responsabilidade Social", "Sala 6", "40 horas"),
+  p2(4, 1, "Fundamentos de Redes de computadores", "Laboratório de Redes", "80 horas"),
   p2(4, 2, "Fundamentos de Estruturas de Dados", "Laboratório de Informática", "40 horas"),
   p2(5, 1, "Introdução à Administração", "Sala 4", "60 horas"),
   p2(5, 2, "Programação e Design para Web I", "Laboratório de Informática", "60 horas"),
@@ -121,7 +121,7 @@ export function resolverCheckin(periodo: Periodo, relogio: Relogio): ResultadoGr
     (aulaAtual) => aulaAtual.periodo === periodo && aulaAtual.diaSemana === relogio.diaSemana,
   ).sort((a, b) => a.inicioMin - b.inicioMin)
 
-  if (relogio.diaSemana === 0 || relogio.diaSemana === 6 || aulasDia.length === 0) {
+  if (relogio.diaSemana === 0 || relogio.diaSemana === 6) {
     return {
       situacao: "sem-aula",
       aula: null,
@@ -129,6 +129,17 @@ export function resolverCheckin(periodo: Periodo, relogio: Relogio): ResultadoGr
       registraPresenca: false,
       rotuloAula: "Sem aula na grade",
       mensagem: "Não há aula na grade aos sábados e domingos.",
+    }
+  }
+
+  if (aulasDia.length === 0) {
+    return {
+      situacao: "sem-aula",
+      aula: null,
+      minutosAtraso: 0,
+      registraPresenca: false,
+      rotuloAula: "Sem aula na grade",
+      mensagem: "Não há aula na grade deste período hoje.",
     }
   }
 
@@ -197,5 +208,21 @@ export function resolverCheckin(periodo: Periodo, relogio: Relogio): ResultadoGr
     registraPresenca: false,
     rotuloAula: "Última aula de hoje",
     mensagem: `A grade de hoje já encerrou. A última aula foi ${ultima.disciplina}, até ${ultima.fim}.`,
+  }
+}
+
+export function resultadoDaPresenca(presenca: {
+  aulaId: string
+  situacao: "pontual" | "atraso"
+  minutosAtraso: number
+  mensagem: string
+}): ResultadoGrade {
+  return {
+    situacao: presenca.situacao,
+    aula: GRADE.find((aulaAtual) => aulaAtual.id === presenca.aulaId) ?? null,
+    minutosAtraso: presenca.minutosAtraso,
+    registraPresenca: true,
+    rotuloAula: "Aula deste horário",
+    mensagem: presenca.mensagem,
   }
 }

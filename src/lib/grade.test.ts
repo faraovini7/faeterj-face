@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { GRADE, resolverCheckin } from "./grade.ts"
+import { GRADE, resolverCheckin, resultadoDaPresenca } from "./grade.ts"
 import type { Relogio } from "./tipos.ts"
 
 function relogio(diaSemana: number, hora: string): Relogio {
@@ -74,6 +74,18 @@ test("depois das 22:30 a grade do dia encerrou", () => {
   assert.equal(resultado.situacao, "encerrado")
   assert.equal(resultado.registraPresenca, false)
   assert.match(resultado.mensagem, /já encerrou/)
+})
+
+test("uma presença já gravada não vira atraso numa leitura seguinte", () => {
+  const resultado = resultadoDaPresenca({
+    aulaId: "p1-d1-b1",
+    situacao: "pontual",
+    minutosAtraso: 0,
+    mensagem: "Check-in no horário. A aula de Metodologia da Pesquisa Científico-Tecnológica está começando às 19:00.",
+  })
+  assert.equal(resultado.situacao, "pontual")
+  assert.equal(resultado.aula?.disciplina, "Metodologia da Pesquisa Científico-Tecnológica")
+  assert.equal(resultado.minutosAtraso, 0)
 })
 
 test("fim de semana não tem aula", () => {

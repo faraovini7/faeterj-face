@@ -1,4 +1,4 @@
-import { calcularIdade } from "./idade"
+import { calcularIdade } from "./idade.ts"
 import type { Aluno, AlunoPublico, Periodo } from "./tipos"
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -43,7 +43,7 @@ export function validarAluno(
   if (!EMAIL.test(email)) {
     return { ok: false as const, erro: "Informe um e-mail institucional válido." }
   }
-  if (!DATA.test(nascimento) || Number.isNaN(Date.parse(`${nascimento}T00:00:00Z`))) {
+  if (!dataCalendarioValida(nascimento)) {
     return { ok: false as const, erro: "Informe a data de nascimento." }
   }
   const idade = calcularIdade(nascimento, hoje)
@@ -70,6 +70,13 @@ export function validarAluno(
       periodo: periodo as Periodo,
     },
   }
+}
+
+export function dataCalendarioValida(valor: string) {
+  if (!DATA.test(valor)) return false
+  const [ano, mes, dia] = valor.split("-").map(Number)
+  const data = new Date(Date.UTC(ano, mes - 1, dia))
+  return data.getUTCFullYear() === ano && data.getUTCMonth() === mes - 1 && data.getUTCDate() === dia
 }
 
 export function fotoValida(foto: unknown): foto is string {

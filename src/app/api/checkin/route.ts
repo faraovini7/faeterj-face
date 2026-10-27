@@ -1,7 +1,7 @@
 import { connection } from "next/server"
 import { alunoPublico } from "@/lib/alunos"
 import { descritorValido, identificarAluno } from "@/lib/biometria/comparar"
-import { MODULOS, resolverCheckin } from "@/lib/grade"
+import { MODULOS, resolverCheckin, resultadoDaPresenca } from "@/lib/grade"
 import { calcularIdade, idadePorExtenso } from "@/lib/idade"
 import { alterarBase } from "@/lib/store"
 import { relogioBarraMansa } from "@/lib/tempo"
@@ -67,6 +67,7 @@ export async function POST(request: Request) {
       }
     }
 
+    const gradeExibida = jaRegistrada && presenca ? resultadoDaPresenca(presenca) : grade
     const mensagem = jaRegistrada && presenca
       ? `${presenca.mensagem} Presença já registrada às ${presenca.hora}.`
       : grade.mensagem
@@ -79,7 +80,7 @@ export async function POST(request: Request) {
         idadeTexto: idadePorExtenso(idade),
         modulo: MODULOS[aluno.periodo],
       },
-      grade,
+      grade: gradeExibida,
       presenca,
       jaRegistrada,
       mensagem,

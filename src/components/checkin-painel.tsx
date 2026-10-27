@@ -23,6 +23,7 @@ type CheckinOk = {
   grade: ResultadoGrade
   mensagem: string
   distancia: number
+  jaRegistrada: boolean
 }
 
 const EXEMPLO: CartaoDados = {
@@ -153,18 +154,7 @@ export function CheckinPainel() {
         try {
           const rostos = await lerRostos(faceapi, video)
           const canvas = canvasRef.current
-          const contexto = canvas?.getContext("2d")
-          if (canvas && contexto) {
-            canvas.width = video.videoWidth
-            canvas.height = video.videoHeight
-            contexto.clearRect(0, 0, canvas.width, canvas.height)
-            contexto.strokeStyle = "#7ec8ff"
-            contexto.lineWidth = 3
-            for (const rosto of rostos) {
-              const caixa = rosto.detection.box
-              contexto.strokeRect(caixa.x, caixa.y, caixa.width, caixa.height)
-            }
-          }
+          if (canvas) desenharRostos(video, canvas, rostos)
           if (rostos.length === 0) {
             amostras.current = 0
             setStatus("Aguardando um rosto para a biometria.")
@@ -209,7 +199,7 @@ export function CheckinPainel() {
         biometria: "Identidade confirmada pela biometria facial.",
       })
       setErro(null)
-      setStatus(dados.grade.situacao === "atraso" ? "Check-in registrado com atraso." : "Check-in concluído.")
+      setStatus(statusDoCheckin(dados))
       bloqueio.current = Date.now() + 8000
     } catch (falha) {
       const mensagem = falha instanceof Error ? falha.message : "Não foi possível registrar o check-in."
@@ -338,5 +328,40 @@ export function CheckinPainel() {
       </div>
     </div>
   )
+}
+
+function statusDoCheckin(dados: CheckinOk) {
+  if (dados.jaRegistrada) return "Esta presença já estava registrada."
+  if (!dados.grade.registraPresenca) return dados.mensagem
+  if (dados.grade.situacao === "atraso") return "Check-in registrado com atraso."
+  return "Check-in registrado no horário."
+}
+
+function desenharRostos(
+  video: HTMLVideoElement,
+  canvas: HTMLCanvasElement,
+  rostos: { detection: { box: { x: number; y: number; width: number; height: number } } }[],
+) {
+  const contexto = canvas.getContext("2d")
+  const largura = video.clientWidth
+  const altura = video.clientHeight
+  if (!contexto || largura === 0 || altura === 0 || video.videoWidth === 0 || video.videoHeight === 0) return
+  if (canvas.width !== largura) canvas.width = largura
+  if (canvas.height !== altura) canvas.height = altura
+  contexto.clearRect(0, 0, largura, altura)
+  const escala = Math.max(largura / video.videoWidth, altura / video.videoHeight)
+  const deslocX = (largura - video.videoWidth * escala) / 2
+  const deslocY = (altura - video.videoHeight * escala) / 2
+  contexto.strokeStyle = "#7ec8ff"
+  contexto.lineWidth = 3
+  for (const rosto of rostos) {
+    const caixa = rosto.detection.box
+    contexto.strokeRect(
+      caixa.x * escala + deslocX,
+      caixa.y * escala + deslocY,
+      caixa.width * escala,
+      caixa.height * escala,
+    )
+  }
 }
 

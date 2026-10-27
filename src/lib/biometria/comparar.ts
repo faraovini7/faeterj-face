@@ -1,4 +1,4 @@
-export const LIMIAR_RECONHECIMENTO = 0.48
+export const LIMIAR_RECONHECIMENTO = 0.6
 export const TAMANHO_DESCRITOR = 128
 
 export function distanciaEuclidiana(a: number[], b: number[]) {
@@ -47,8 +47,12 @@ export function identificarAluno<T extends Candidato>(
     const distancia = distanciaEuclidiana(descritor, aluno.descritor)
     if (!melhor || distancia < melhor.distancia) melhor = { aluno, distancia }
   }
-  if (!melhor || melhor.distancia > limiar) {
-    return { reconhecido: false as const, aluno: null, distancia: melhor?.distancia ?? null }
+  if (melhor !== null && melhor.distancia <= limiar) {
+    return { reconhecido: true as const, aluno: melhor.aluno, distancia: melhor.distancia }
   }
-  return { reconhecido: true as const, aluno: melhor.aluno, distancia: melhor.distancia }
+  return {
+    reconhecido: false as const,
+    aluno: null,
+    distancia: melhor === null ? null : melhor.distancia,
+  }
 }

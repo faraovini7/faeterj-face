@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start -p 43123 -H 0.0.0.0",
     "lint": "eslint",
-    "test": "node --experimental-strip-types --test src/lib/grade.test.ts src/lib/idade.test.ts src/lib/biometria/comparar.test.ts"
+    "test": "node --experimental-strip-types --test src/lib/grade.test.ts src/lib/idade.test.ts src/lib/alunos.test.ts src/lib/biometria/comparar.test.ts"
   },
   "dependencies": {
     "@vladmandic/face-api": "^1.7.15",

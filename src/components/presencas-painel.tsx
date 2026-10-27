@@ -42,8 +42,7 @@ export function PresencasPainel() {
               <div>
                 <h2 className="font-semibold">{presenca.aluno?.nome ?? "Aluno removido"}</h2>
                 <p className="text-sm text-[#3e5a73]">
-                  {presenca.periodo}º período
-                  {presenca.aluno ? ` · ${MODULOS[presenca.aluno.periodo]}` : ""} · matrícula{" "}
+                  {presenca.periodo}º período · {MODULOS[presenca.periodo]} · matrícula{" "}
                   {presenca.aluno?.matricula ?? "—"}
                 </p>
                 <p className="mt-2 font-medium">{presenca.disciplina}</p>
