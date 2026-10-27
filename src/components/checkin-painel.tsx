@@ -1,0 +1,342 @@
+"use client"
+
+import { useEffect, useRef, useState } from "react"
+import Link from "next/link"
+import { Camera, ImagePlus } from "lucide-react"
+import { CartaoCheckin, type CartaoDados } from "@/components/cartao-checkin"
+import { Button } from "@/components/ui/button"
+import { api } from "@/lib/api"
+import { calcularIdade } from "@/lib/idade"
+import { resolverCheckin } from "@/lib/grade"
+import type { AlunoPublico, ResultadoGrade } from "@/lib/tipos"
+import { carregarModelos, type FaceApi } from "@/reconhecimento/modelos"
+import { carregarImagem, descritorDeDeteccao, lerRostos } from "@/reconhecimento/ler-rosto"
+
+type RelogioApi = {
+  hora: string
+  dia: string
+  dataFormatada: string
+}
+
+type CheckinOk = {
+  aluno: CartaoDados["aluno"] & { temBiometria: boolean }
+  grade: ResultadoGrade
+  mensagem: string
+  distancia: number
+}
+
+const EXEMPLO: CartaoDados = {
+  aluno: {
+    nome: "Lucas Henrique Dias",
+    matricula: "20251002",
+    periodo: 1,
+    foto: null,
+    idade: calcularIdade("2006-11-02", "2026-10-26"),
+  },
+  grade: resolverCheckin(1, { diaSemana: 1, data: "2026-10-26", hora: "19:16", minutos: 19 * 60 + 16 }),
+  mensagem: "",
+  biometria: "Cartão ilustrativo de uma segunda-feira às 19:16. Não é uma leitura da câmera.",
+}
+
+EXEMPLO.mensagem = EXEMPLO.grade.mensagem
+
+export function CheckinPainel() {
+  const videoRef = useRef<HTMLVideoElement>(null)
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const fluxoRef = useRef<MediaStream | null>(null)
+  const apiRef = useRef<FaceApi | null>(null)
+  const enviando = useRef(false)
+  const bloqueio = useRef(0)
+  const amostras = useRef(0)
+  const arquivoRef = useRef<HTMLInputElement>(null)
+  const registrarRef = useRef<(descritor: number[]) => Promise<void>>(async () => {})
+
+  const [modelos, setModelos] = useState<"carregando" | "pronto" | "erro">("carregando")
+  const [camera, setCamera] = useState<"pedindo" | "ativa" | "negada">("pedindo")
+  const [status, setStatus] = useState("Preparando a biometria facial…")
+  const [erro, setErro] = useState<string | null>(null)
+  const [relogio, setRelogio] = useState<RelogioApi | null>(null)
+  const [cartao, setCartao] = useState<CartaoDados | null>(null)
+  const [semBiometria, setSemBiometria] = useState(false)
+  const [exemploAberto, setExemploAberto] = useState(false)
+
+  useEffect(() => {
+    let ativo = true
+    carregarModelos()
+      .then((faceapi) => {
+        if (!ativo) return
+        apiRef.current = faceapi
+        setModelos("pronto")
+        setStatus("Biometria pronta. Posicione o rosto na câmera.")
+      })
+      .catch(() => {
+        if (!ativo) return
+        setModelos("erro")
+        setStatus("Não foi possível carregar os modelos de biometria.")
+      })
+    return () => {
+      ativo = false
+    }
+  }, [])
+
+  useEffect(() => {
+    let ativo = true
+    const atualizar = () => {
+      api<RelogioApi>("/api/relogio")
+        .then((dados) => {
+          if (ativo) setRelogio(dados)
+        })
+        .catch(() => {
+          if (ativo) setRelogio(null)
+        })
+    }
+    atualizar()
+    const timer = window.setInterval(atualizar, 30000)
+    return () => {
+      ativo = false
+      window.clearInterval(timer)
+    }
+  }, [])
+
+  useEffect(() => {
+    api<{ alunos: AlunoPublico[] }>("/api/alunos")
+      .then((dados) => setSemBiometria(dados.alunos.every((aluno) => !aluno.temBiometria)))
+      .catch(() => setSemBiometria(false))
+  }, [])
+
+  useEffect(() => {
+    let cancelado = false
+    async function ligar() {
+      try {
+        const fluxo = await navigator.mediaDevices.getUserMedia({
+          audio: false,
+          video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } },
+        })
+        if (cancelado) {
+          fluxo.getTracks().forEach((trilha) => trilha.stop())
+          return
+        }
+        fluxoRef.current = fluxo
+        if (videoRef.current) {
+          videoRef.current.srcObject = fluxo
+          await videoRef.current.play()
+        }
+        setCamera("ativa")
+      } catch (falha) {
+        if (cancelado) return
+        setCamera("negada")
+        const nome = falha instanceof DOMException ? falha.name : ""
+        setStatus(
+          nome === "NotFoundError"
+            ? "Nenhuma câmera foi encontrada. Envie uma foto do rosto."
+            : "A câmera está bloqueada. Libere o acesso ou envie uma foto do rosto.",
+        )
+      }
+    }
+    ligar()
+    return () => {
+      cancelado = true
+      fluxoRef.current?.getTracks().forEach((trilha) => trilha.stop())
+    }
+  }, [])
+
+  useEffect(() => {
+    if (modelos !== "pronto" || camera !== "ativa") return
+    let parado = false
+    let timer = 0
+
+    const ler = async () => {
+      if (parado) return
+      const video = videoRef.current
+      const faceapi = apiRef.current
+      if (video && faceapi && video.readyState >= 2 && !enviando.current && Date.now() >= bloqueio.current) {
+        try {
+          const rostos = await lerRostos(faceapi, video)
+          const canvas = canvasRef.current
+          const contexto = canvas?.getContext("2d")
+          if (canvas && contexto) {
+            canvas.width = video.videoWidth
+            canvas.height = video.videoHeight
+            contexto.clearRect(0, 0, canvas.width, canvas.height)
+            contexto.strokeStyle = "#7ec8ff"
+            contexto.lineWidth = 3
+            for (const rosto of rostos) {
+              const caixa = rosto.detection.box
+              contexto.strokeRect(caixa.x, caixa.y, caixa.width, caixa.height)
+            }
+          }
+          if (rostos.length === 0) {
+            amostras.current = 0
+            setStatus("Aguardando um rosto para a biometria.")
+          } else if (rostos.length > 1) {
+            amostras.current = 0
+            setStatus("Há mais de um rosto no quadro. O check-in é de um aluno por vez.")
+          } else {
+            amostras.current += 1
+            setStatus("Lendo a biometria facial…")
+            if (amostras.current >= 2) {
+              amostras.current = 0
+              await registrarRef.current(descritorDeDeteccao(rostos[0].descriptor))
+            }
+          }
+        } catch {
+          setStatus("A leitura do rosto falhou. Mantenha o rosto iluminado e de frente.")
+        }
+      }
+      if (!parado) timer = window.setTimeout(ler, 800)
+    }
+
+    timer = window.setTimeout(ler, 500)
+    return () => {
+      parado = true
+      window.clearTimeout(timer)
+    }
+  }, [modelos, camera])
+
+  async function registrar(descritor: number[]) {
+    if (enviando.current || Date.now() < bloqueio.current) return
+    enviando.current = true
+    setStatus("Consultando a grade do período…")
+    try {
+      const dados = await api<CheckinOk>("/api/checkin", {
+        method: "POST",
+        body: JSON.stringify({ descritor }),
+      })
+      setCartao({
+        aluno: dados.aluno,
+        grade: dados.grade,
+        mensagem: dados.mensagem,
+        biometria: "Identidade confirmada pela biometria facial.",
+      })
+      setErro(null)
+      setStatus(dados.grade.situacao === "atraso" ? "Check-in registrado com atraso." : "Check-in concluído.")
+      bloqueio.current = Date.now() + 8000
+    } catch (falha) {
+      const mensagem = falha instanceof Error ? falha.message : "Não foi possível registrar o check-in."
+      setErro(mensagem)
+      setStatus(mensagem)
+      bloqueio.current = Date.now() + 2500
+    } finally {
+      enviando.current = false
+    }
+  }
+
+  useEffect(() => {
+    registrarRef.current = registrar
+  })
+
+  async function enviarFoto(arquivo: File) {
+    const faceapi = apiRef.current
+    if (!faceapi) {
+      setErro("Os modelos de biometria ainda estão carregando.")
+      return
+    }
+    try {
+      const imagem = await carregarImagem(arquivo)
+      const rostos = await lerRostos(faceapi, imagem)
+      if (rostos.length !== 1) {
+        setErro(rostos.length === 0 ? "Nenhum rosto foi encontrado na foto." : "A foto precisa ter apenas um rosto.")
+        return
+      }
+      await registrar(descritorDeDeteccao(rostos[0].descriptor))
+    } catch {
+      setErro("Não foi possível ler a foto enviada.")
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="text-sm font-semibold tracking-wide text-[#026bbf] uppercase">Check-in acadêmico</p>
+          <h1 className="mt-1 text-3xl font-semibold">Biometria na entrada da aula</h1>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-[#3e5a73]">
+            O rosto identifica o aluno. O cartão mostra o nome, o período, a idade e a disciplina da grade neste
+            dia e horário. Se a leitura passar do início da aula, o aviso de atraso aparece no cartão.
+          </p>
+        </div>
+        <div className="rounded-2xl bg-[#01304f] px-4 py-3 text-white">
+          <p className="text-xs tracking-wide text-[#8ec8f5] uppercase">Horário de Barra Mansa</p>
+          <p className="text-2xl font-semibold">{relogio?.hora ?? "--:--"}</p>
+          <p className="text-sm text-white/80">
+            {relogio ? `${relogio.dia}, ${relogio.dataFormatada}` : "Sincronizando o relógio…"}
+          </p>
+        </div>
+      </div>
+
+      {semBiometria ? (
+        <p className="rounded-xl border border-[#c5d7e8] bg-white px-4 py-3 text-sm">
+          Nenhum rosto foi cadastrado ainda.{" "}
+          <Link href="/alunos" className="font-semibold text-[#026bbf] underline-offset-4 hover:underline">
+            Cadastre a biometria do aluno
+          </Link>{" "}
+          antes do check-in.
+        </p>
+      ) : null}
+
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
+        <section className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-[#d3e2f0]">
+          <div className="flex items-center justify-between bg-[#01304f] px-4 py-3 text-white">
+            <p className="text-sm font-semibold">Câmera</p>
+            <p className="text-xs text-white/75">{camera === "ativa" ? "Ao vivo" : "Sem câmera"}</p>
+          </div>
+          <div className="relative bg-[#01304f]">
+            <video ref={videoRef} playsInline muted className="aspect-[4/3] w-full object-cover" />
+            <canvas ref={canvasRef} className="pointer-events-none absolute inset-0 h-full w-full" />
+            {camera !== "ativa" ? (
+              <div className="absolute inset-0 flex items-center justify-center px-6 text-center text-sm text-white">
+                {status}
+              </div>
+            ) : null}
+          </div>
+          <div className="space-y-3 p-4">
+            <p className="text-sm leading-6" role="status">
+              {modelos === "carregando" ? "Carregando os modelos de biometria…" : status}
+            </p>
+            {erro ? <p className="text-sm font-medium text-[#9f2d2d]">{erro}</p> : null}
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <Button type="button" className="h-11" onClick={() => arquivoRef.current?.click()} disabled={modelos !== "pronto"}>
+                <ImagePlus />
+                Enviar foto do rosto
+              </Button>
+              <Button type="button" variant="outline" className="h-11" onClick={() => setExemploAberto((valor) => !valor)}>
+                <Camera />
+                {exemploAberto ? "Ocultar exemplo" : "Ver exemplo de atraso"}
+              </Button>
+              <input
+                ref={arquivoRef}
+                type="file"
+                accept="image/*"
+                className="sr-only"
+                onChange={(evento) => {
+                  const arquivo = evento.target.files?.[0]
+                  evento.target.value = ""
+                  if (arquivo) void enviarFoto(arquivo)
+                }}
+              />
+            </div>
+          </div>
+        </section>
+
+        <div className="space-y-4">
+          {cartao ? (
+            <CartaoCheckin dados={cartao} />
+          ) : (
+            <section className="rounded-2xl border border-dashed border-[#026bbf] bg-white px-5 py-8">
+              <h2 className="text-lg font-semibold">O cartão aparece aqui</h2>
+              <ul className="mt-3 space-y-2 text-sm leading-6 text-[#3e5a73]">
+                <li>Nome do aluno reconhecido pela biometria</li>
+                <li>Período que está cursando e o módulo da matriz</li>
+                <li>Idade calculada pela data de nascimento</li>
+                <li>Disciplina, sala e horário da grade no momento do check-in</li>
+                <li>Aviso de atraso quando a entrada passa do início da aula</li>
+              </ul>
+            </section>
+          )}
+          {exemploAberto ? <CartaoCheckin dados={EXEMPLO} exemplo /> : null}
+        </div>
+      </div>
+    </div>
+  )
+}
+

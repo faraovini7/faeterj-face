@@ -1,0 +1,114 @@
+"use client"
+
+import { useEffect, useState } from "react"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { api } from "@/lib/api"
+import { rotuloDia } from "@/lib/tempo"
+import type { Aula, Periodo, ResultadoGrade } from "@/lib/tipos"
+
+type Resposta = {
+  relogio: { hora: string; dia: string; dataFormatada: string }
+  periodos: {
+    periodo: Periodo
+    modulo: string
+    aulas: Aula[]
+    agora: ResultadoGrade
+  }[]
+}
+
+const DIAS = [1, 2, 3, 4, 5]
+
+export function GradePainel() {
+  const [dados, setDados] = useState<Resposta | null>(null)
+  const [erro, setErro] = useState<string | null>(null)
+  const [periodo, setPeriodo] = useState<Periodo>(1)
+
+  useEffect(() => {
+    api<Resposta>("/api/grade")
+      .then(setDados)
+      .catch((falha) => setErro(falha instanceof Error ? falha.message : "Não foi possível carregar a grade."))
+  }, [])
+
+  const selecionado = dados?.periodos.find((item) => item.periodo === periodo)
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <p className="text-sm font-semibold tracking-wide text-[#026bbf] uppercase">Matriz curricular</p>
+        <h1 className="mt-1 text-3xl font-semibold">Grade de Sistemas para Internet</h1>
+        <p className="mt-2 max-w-3xl text-sm leading-6 text-[#3e5a73]">
+          As disciplinas são as da matriz da FAETERJ Barra Mansa. O turno noturno tem dois blocos, 19:00–20:40 e
+          20:50–22:30, de segunda a sexta. O check-in usa o período do aluno para achar a aula daquele dia e hora.
+        </p>
+      </div>
+
+      {erro ? <p className="text-sm font-medium text-[#9f2d2d]">{erro}</p> : null}
+      {!dados && !erro ? <p className="text-sm text-[#3e5a73]">Carregando a grade…</p> : null}
+
+      {dados && selecionado ? (
+        <>
+          <div className="flex flex-wrap gap-2">
+            {dados.periodos.map((item) => (
+              <Button
+                key={item.periodo}
+                type="button"
+                variant={item.periodo === periodo ? "default" : "outline"}
+                className="h-10"
+                onClick={() => setPeriodo(item.periodo)}
+              >
+                {item.periodo}º período
+              </Button>
+            ))}
+          </div>
+
+          <section className="rounded-2xl bg-[#01304f] p-5 text-white">
+            <p className="text-xs font-semibold tracking-[0.14em] text-[#8ec8f5] uppercase">
+              {dados.relogio.dia}, {dados.relogio.dataFormatada} · {dados.relogio.hora}
+            </p>
+            <h2 className="mt-2 text-xl font-semibold">
+              {selecionado.periodo}º período · {selecionado.modulo}
+            </h2>
+            <p className="mt-2 text-sm leading-6 text-white/90">{selecionado.agora.mensagem}</p>
+            {selecionado.agora.situacao === "atraso" ? (
+              <Badge className="mt-3 bg-white text-[#01304f]">Check-in neste horário entra com atraso</Badge>
+            ) : null}
+          </section>
+
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
+            {DIAS.map((dia) => (
+              <section key={dia} className="rounded-2xl bg-white p-3 shadow-sm ring-1 ring-[#d3e2f0]">
+                <h3 className="px-1 pb-2 text-sm font-semibold capitalize">{rotuloDia(dia)}</h3>
+                <div className="space-y-2">
+                  {selecionado.aulas
+                    .filter((aula) => aula.diaSemana === dia)
+                    .map((aula) => {
+                      const atual = selecionado.agora.aula?.id === aula.id && selecionado.agora.registraPresenca
+                      return (
+                        <article
+                          key={aula.id}
+                          className={
+                            atual
+                              ? "rounded-xl bg-[#026bbf] p-3 text-white"
+                              : "rounded-xl bg-[#f1f5f9] p-3"
+                          }
+                        >
+                          <p className="text-xs font-semibold">
+                            {aula.inicio}–{aula.fim}
+                          </p>
+                          <p className="mt-1 text-sm font-semibold">{aula.disciplina}</p>
+                          <p className={atual ? "text-xs text-white/80" : "text-xs text-[#3e5a73]"}>
+                            {aula.sala} · {aula.cargaHoraria}
+                          </p>
+                        </article>
+                      )
+                    })}
+                </div>
+              </section>
+            ))}
+          </div>
+        </>
+      ) : null}
+    </div>
+  )
+}
