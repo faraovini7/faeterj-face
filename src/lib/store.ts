@@ -1,16 +1,38 @@
 import { promises as fs } from "node:fs"
 import path from "node:path"
-import { seedDatabase } from "./seed"
-import type { Database } from "./tipos"
+import { calendarioInstitucional, PERIODO_LETIVO_PADRAO } from "./calendario.ts"
+import { seedDatabase } from "./seed.ts"
+import type { Database, PeriodoLetivo } from "./tipos"
 
 const arquivo = path.join(process.cwd(), "data", "academico.json")
 
 let fila: Promise<unknown> = Promise.resolve()
 
+function periodoLetivoDe(valor: PeriodoLetivo | undefined): PeriodoLetivo {
+  return {
+    rotulo: typeof valor?.rotulo === "string" ? valor.rotulo : PERIODO_LETIVO_PADRAO.rotulo,
+    inicio: typeof valor?.inicio === "string" ? valor.inicio : PERIODO_LETIVO_PADRAO.inicio,
+    fim: typeof valor?.fim === "string" ? valor.fim : PERIODO_LETIVO_PADRAO.fim,
+    mediaAprovacao: typeof valor?.mediaAprovacao === "number" ? valor.mediaAprovacao : PERIODO_LETIVO_PADRAO.mediaAprovacao,
+    frequenciaMinima:
+      typeof valor?.frequenciaMinima === "number" ? valor.frequenciaMinima : PERIODO_LETIVO_PADRAO.frequenciaMinima,
+  }
+}
+
+function normalizar(bruto: Partial<Database> | null): Database {
+  return {
+    periodoLetivo: periodoLetivoDe(bruto?.periodoLetivo),
+    alunos: Array.isArray(bruto?.alunos) ? bruto.alunos : [],
+    presencas: Array.isArray(bruto?.presencas) ? bruto.presencas : [],
+    notas: Array.isArray(bruto?.notas) ? bruto.notas : [],
+    calendario: Array.isArray(bruto?.calendario) ? bruto.calendario : calendarioInstitucional(),
+  }
+}
+
 async function ler(): Promise<Database> {
   try {
     const conteudo = await fs.readFile(arquivo, "utf8")
-    return JSON.parse(conteudo) as Database
+    return normalizar(JSON.parse(conteudo) as Partial<Database>)
   } catch (erro) {
     if ((erro as NodeJS.ErrnoException).code !== "ENOENT") throw erro
     const inicial = seedDatabase()

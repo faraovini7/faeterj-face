@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import Link from "next/link"
 import { Badge } from "@/components/ui/badge"
 import { api } from "@/lib/api"
 import { MODULOS } from "@/lib/grade"
@@ -25,7 +26,12 @@ export function PresencasPainel() {
         <p className="text-sm font-semibold tracking-wide text-[#026bbf] uppercase">Frequência</p>
         <h1 className="mt-1 text-3xl font-semibold">Presenças do check-in</h1>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-[#3e5a73]">
-          Cada registro guarda a aula da grade e marca atraso quando a biometria chega depois do início.
+          Cada registro guarda a aula da grade e marca atraso quando a biometria chega depois do início. O calendário e
+          a frequência de cada aluno ficam no{" "}
+          <Link href="/acompanhamento" className="font-semibold text-[#026bbf] underline-offset-2 hover:underline">
+            acompanhamento
+          </Link>
+          .
         </p>
       </div>
       {erro ? <p className="text-sm font-medium text-[#9f2d2d]">{erro}</p> : null}
