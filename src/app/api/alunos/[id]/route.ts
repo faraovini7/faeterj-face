@@ -30,6 +30,7 @@ export async function DELETE(_request: Request, contexto: Contexto) {
     if (!existe) return { ok: false as const, erro: "Aluno não encontrado." }
     db.alunos = db.alunos.filter((aluno) => aluno.id !== id)
     db.presencas = db.presencas.filter((presenca) => presenca.alunoId !== id)
+    db.notas = db.notas.filter((nota) => nota.alunoId !== id)
     return { ok: true as const }
   })
   if (!resultado.ok) return Response.json({ erro: resultado.erro }, { status: 404 })

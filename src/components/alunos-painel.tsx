@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState, type FormEvent } from "react"
+import Link from "next/link"
 import { toast } from "sonner"
 import { Camera, Trash2 } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
@@ -193,6 +194,9 @@ export function AlunosPainel() {
               )}
             </div>
             <div className="mt-4 flex flex-wrap gap-2">
+              <Button asChild variant="outline" className="h-10">
+                <Link href={`/acompanhamento?aluno=${aluno.id}`}>Acompanhamento</Link>
+              </Button>
               <Button type="button" className="h-10" onClick={() => setBiometria(aluno)}>
                 <Camera />
                 {aluno.temBiometria ? "Atualizar rosto" : "Cadastrar rosto"}
@@ -248,7 +252,9 @@ export function AlunosPainel() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Excluir {exclusao?.nome}?</DialogTitle>
-            <DialogDescription>A biometria e as presenças deste aluno também saem do sistema.</DialogDescription>
+            <DialogDescription>
+              A biometria, as presenças e as notas deste aluno também saem da base da instituição.
+            </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setExclusao(null)}>

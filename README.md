@@ -2,6 +2,8 @@
 
 Sistema de reconhecimento facial acadêmico da FAETERJ Barra Mansa. No check-in, a biometria identifica o aluno e a grade do curso de Sistemas para Internet informa a aula daquele dia e horário, no fuso de Barra Mansa.
 
+A página inicial mostra a silhueta oficial da FAETERJ Barra Mansa, só o contorno nas cores originais, sobre o fundo claro, com o nome da instituição no centro.
+
 O cartão do aluno mostra:
 
 - nome
@@ -29,7 +31,8 @@ Os testes da grade, da idade e da comparação biométrica rodam com `npm test`.
 3. Em **Check-in**, a leitura reconhece o aluno e mostra a aula da grade. O atraso aparece quando a entrada passa do início.
 4. Em **Grade**, a matriz oficial do curso está organizada nos blocos noturnos 19:00–20:40 e 20:50–22:30.
 5. Em **Presenças**, cada registro guarda se a entrada foi no horário ou com atraso.
+6. Em **Acompanhamento**, a base do aluno reúne frequência, notas e calendário. Dia com presença fica verde, dia com falta fica vermelho, e as provas e entregas do período aparecem na data. A frequência avisa se está dentro dos 75% ou se a falta já não tem volta. A média avisa quando a matéria está dentro de 6,0 e, quando não está, quantos pontos faltam.
 
-Os dados ficam em `data/academico.json`. Os modelos de detecção ficam em `public/models` e a logo em `public/logo-facecheck.jpg`.
+Alunos, presenças, notas, feriados, provas e entregas ficam juntos em `data/academico.json`, a base da instituição neste sistema. Os modelos de detecção ficam em `public/models`, a marca do FaceCheck em `public/logo-facecheck.jpg` e a silhueta da FAETERJ em `public/logo-faeterj.png`.
 
 As disciplinas seguem a matriz publicada pela FAETERJ Barra Mansa. Os dias e salas organizam essa matriz nos dois blocos do turno noturno, porque a instituição não publica o horário semanal aula a aula.

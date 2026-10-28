@@ -35,9 +35,47 @@ export type Presenca = {
   distancia: number
 }
 
+export type Avaliacao = "trabalho-1" | "av1" | "trabalho-2" | "av2" | "av3"
+
+export type Nota = {
+  id: string
+  alunoId: string
+  periodo: Periodo
+  disciplina: string
+  avaliacao: Avaliacao
+  valor: number
+  lancadaEm: string
+}
+
+export type TipoEvento = "prova" | "entrega" | "feriado"
+
+export type EventoAcademico = {
+  id: string
+  tipo: TipoEvento
+  periodo: Periodo | null
+  data: string
+  disciplina: string | null
+  titulo: string
+  detalhe: string
+  inicio: string | null
+  fim: string | null
+  sala: string | null
+}
+
+export type PeriodoLetivo = {
+  rotulo: string
+  inicio: string
+  fim: string
+  mediaAprovacao: number
+  frequenciaMinima: number
+}
+
 export type Database = {
+  periodoLetivo: PeriodoLetivo
   alunos: Aluno[]
   presencas: Presenca[]
+  notas: Nota[]
+  calendario: EventoAcademico[]
 }
 
 export type Relogio = {

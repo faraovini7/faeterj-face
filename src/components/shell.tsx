@@ -9,10 +9,12 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/co
 import { cn } from "@/lib/utils"
 
 const LINKS = [
-  { href: "/", rotulo: "Check-in" },
+  { href: "/", rotulo: "Início" },
+  { href: "/checkin", rotulo: "Check-in" },
   { href: "/alunos", rotulo: "Alunos" },
   { href: "/grade", rotulo: "Grade" },
   { href: "/presencas", rotulo: "Presenças" },
+  { href: "/acompanhamento", rotulo: "Acompanhamento" },
 ]
 
 function ativo(pathname: string, href: string) {
@@ -21,6 +23,7 @@ function ativo(pathname: string, href: string) {
 
 export function Shell({ children }: { children: ReactNode }) {
   const pathname = usePathname()
+  const inicio = pathname === "/"
   const [aberto, setAberto] = useState(false)
 
   const navegacao = (noMenu = false) =>
@@ -79,13 +82,22 @@ export function Shell({ children }: { children: ReactNode }) {
           </Sheet>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">{children}</main>
+      <main
+        className={cn(
+          "mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8",
+          inicio && "flex max-w-none items-center justify-center px-6 py-10",
+        )}
+      >
+        {children}
+      </main>
+      {inicio ? null : (
       <footer className="border-t border-[#d3e2f0] bg-white">
         <div className="mx-auto flex max-w-6xl flex-col gap-1 px-4 py-4 text-sm text-[#3e5a73] sm:px-6">
           <p className="font-semibold text-[#01304f]">Faculdade de Educação Tecnológica de Barra Mansa</p>
           <p>Sistemas para Internet · turno noturno · Rua Três, S/N, Barbará — Barra Mansa/RJ</p>
         </div>
       </footer>
+      )}
     </div>
   )
 }

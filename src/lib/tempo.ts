@@ -45,12 +45,47 @@ export function rotuloDia(diaSemana: number) {
   return ROTULOS[diaSemana] ?? "dia"
 }
 
-export function formatarData(dataIso: string) {
-  const [ano, mes, dia] = dataIso.split("-").map(Number)
+export function partesData(dataIsoValor: string) {
+  const [ano, mes, dia] = dataIsoValor.split("-").map(Number)
+  return { ano, mes, dia }
+}
+
+export function dataIso(ano: number, mes: number, dia: number) {
+  return `${String(ano).padStart(4, "0")}-${String(mes).padStart(2, "0")}-${String(dia).padStart(2, "0")}`
+}
+
+export function diaSemanaDaData(dataIsoValor: string) {
+  const { ano, mes, dia } = partesData(dataIsoValor)
+  return new Date(Date.UTC(ano, mes - 1, dia)).getUTCDay()
+}
+
+export function somarDias(dataIsoValor: string, dias: number) {
+  const { ano, mes, dia } = partesData(dataIsoValor)
+  const data = new Date(Date.UTC(ano, mes - 1, dia))
+  data.setUTCDate(data.getUTCDate() + dias)
+  return dataIso(data.getUTCFullYear(), data.getUTCMonth() + 1, data.getUTCDate())
+}
+
+export function dataEmBarraMansa(iso: string) {
+  const data = new Date(iso)
+  if (Number.isNaN(data.getTime())) return ""
+  return relogioBarraMansa(data).data
+}
+
+export function formatarData(dataIsoValor: string) {
+  const { ano, mes, dia } = partesData(dataIsoValor)
   return new Intl.DateTimeFormat("pt-BR", {
     timeZone: "America/Sao_Paulo",
     day: "2-digit",
     month: "long",
     year: "numeric",
   }).format(new Date(Date.UTC(ano, mes - 1, dia, 15)))
+}
+
+export function formatarMes(ano: number, mes: number) {
+  return new Intl.DateTimeFormat("pt-BR", {
+    timeZone: "America/Sao_Paulo",
+    month: "long",
+    year: "numeric",
+  }).format(new Date(Date.UTC(ano, mes - 1, 1, 15)))
 }
