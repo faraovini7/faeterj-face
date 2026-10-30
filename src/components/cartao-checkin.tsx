@@ -69,6 +69,11 @@ export function CartaoCheckin({ dados, exemplo = false }: { dados: CartaoDados; 
           <p data-testid="aula-checkin" className="mt-1 text-lg font-semibold">
             {dados.grade.aula.disciplina}
           </p>
+          {dados.grade.aula.professor ? (
+            <p data-testid="docente-checkin" className="mt-1 text-sm font-medium text-[#01304f]">
+              Docente: {dados.grade.aula.professor}
+            </p>
+          ) : null}
           <p className="mt-1 text-sm text-[#3e5a73]">
             {dados.grade.aula.inicio}–{dados.grade.aula.fim} · {dados.grade.aula.sala}
           </p>

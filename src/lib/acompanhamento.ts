@@ -20,6 +20,7 @@ const AVALIACOES_EXIBIDAS: Avaliacao[] = ["trabalho-1", "av1", "trabalho-2", "av
 
 export type MateriaVisao = {
   disciplina: string
+  professor: string | null
   notas: { avaliacao: Avaliacao; rotulo: string; valor: number | null; valorTexto: string }[]
   media: number | null
   mediaTexto: string
@@ -152,6 +153,7 @@ export function montarAcompanhamento(opcoes: {
     const analise = analisarMateria(valores, periodo.mediaAprovacao)
     return {
       disciplina: item.disciplina,
+      professor: item.professor,
       notas: AVALIACOES_EXIBIDAS.map((id) => ({
         avaliacao: id,
         rotulo: ROTULO_AVALIACAO[id],

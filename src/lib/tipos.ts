@@ -94,6 +94,7 @@ export type Aula = {
   inicioMin: number
   fimMin: number
   disciplina: string
+  professor: string | null
   sala: string
   cargaHoraria: string
   modulo: string

@@ -19,6 +19,14 @@ type Resposta = {
 
 const DIAS = [1, 2, 3, 4, 5]
 
+function docentesConfirmados(aulas: Aula[]) {
+  const vistos = new Map<string, string>()
+  for (const aula of aulas) {
+    if (aula.professor && !vistos.has(aula.disciplina)) vistos.set(aula.disciplina, aula.professor)
+  }
+  return [...vistos.entries()].map(([disciplina, professor]) => ({ disciplina, professor }))
+}
+
 export function GradePainel() {
   const [dados, setDados] = useState<Resposta | null>(null)
   const [erro, setErro] = useState<string | null>(null)
@@ -31,6 +39,7 @@ export function GradePainel() {
   }, [])
 
   const selecionado = dados?.periodos.find((item) => item.periodo === periodo)
+  const docentes = selecionado ? docentesConfirmados(selecionado.aulas) : []
 
   return (
     <div className="space-y-6">
@@ -39,7 +48,8 @@ export function GradePainel() {
         <h1 className="mt-1 text-3xl font-semibold">Grade de Sistemas para Internet</h1>
         <p className="mt-2 max-w-3xl text-sm leading-6 text-[#3e5a73]">
           As disciplinas são as da matriz da FAETERJ Barra Mansa. O turno noturno tem dois blocos, 19:00–20:40 e
-          20:50–22:30, de segunda a sexta. O check-in usa o período do aluno para achar a aula daquele dia e hora.
+          20:50–22:30, de segunda a sexta. O docente já definido aparece no horário, no check-in e no calendário do
+          aluno. O check-in usa o período do aluno para achar a aula daquele dia e hora.
         </p>
       </div>
 
@@ -61,6 +71,22 @@ export function GradePainel() {
               </Button>
             ))}
           </div>
+
+          <section className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-[#d3e2f0]">
+            <h2 className="text-sm font-semibold">Docentes confirmados neste período</h2>
+            {docentes.length === 0 ? (
+              <p className="mt-2 text-sm text-[#3e5a73]">Nenhuma disciplina deste período tem docente confirmado.</p>
+            ) : (
+              <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+                {docentes.map((item) => (
+                  <li key={item.disciplina} className="rounded-xl bg-[#f1f5f9] px-3 py-2">
+                    <p className="text-sm font-semibold">{item.disciplina}</p>
+                    <p className="text-sm text-[#026bbf]">{item.professor}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
 
           <section className="rounded-2xl bg-[#01304f] p-5 text-white">
             <p className="text-xs font-semibold tracking-[0.14em] text-[#8ec8f5] uppercase">
@@ -97,6 +123,11 @@ export function GradePainel() {
                             {aula.inicio}–{aula.fim}
                           </p>
                           <p className="mt-1 text-sm font-semibold">{aula.disciplina}</p>
+                          {aula.professor ? (
+                            <p className={atual ? "mt-1 text-sm font-semibold text-white" : "mt-1 text-sm font-semibold text-[#026bbf]"}>
+                              {aula.professor}
+                            </p>
+                          ) : null}
                           <p className={atual ? "text-xs text-white/80" : "text-xs text-[#3e5a73]"}>
                             {aula.sala} · {aula.cargaHoraria}
                           </p>

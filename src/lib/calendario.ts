@@ -38,6 +38,7 @@ export type SituacaoAula = "presente" | "falta" | "pendente" | "agendada"
 export type AulaDoDia = {
   aulaId: string
   disciplina: string
+  professor: string | null
   sala: string
   inicio: string
   fim: string
@@ -78,7 +79,7 @@ export function disciplinasDoPeriodo(periodo: Periodo) {
   return nomes.map((disciplina) => {
     const encontros = aulas.get(disciplina) ?? []
     const dias = [...new Set(encontros.map((aula) => aula.diaSemana))].sort((a, b) => a - b)
-    return { disciplina, aulas: encontros, dias }
+    return { disciplina, professor: encontros[0]?.professor ?? null, aulas: encontros, dias }
   })
 }
 
@@ -228,6 +229,7 @@ export function classificarDia(opcoes: {
           return {
             aulaId: aula.id,
             disciplina: aula.disciplina,
+            professor: aula.professor,
             sala: aula.sala,
             inicio: aula.inicio,
             fim: aula.fim,
@@ -241,6 +243,7 @@ export function classificarDia(opcoes: {
         return {
           aulaId: aula.id,
           disciplina: aula.disciplina,
+          professor: aula.professor,
           sala: aula.sala,
           inicio: aula.inicio,
           fim: aula.fim,

@@ -25,6 +25,45 @@ test("feriado e fim de semana não são dia de aula", () => {
   assert.equal(ehDiaDeAula("2026-10-13", PERIODO_LETIVO_PADRAO, feriados), true)
 })
 
+test("docentes informados acompanham a disciplina no calendário", () => {
+  const etica = disciplinasDoPeriodo(3).find((item) => item.disciplina === "Ética e Cidadania")
+  const redes = disciplinasDoPeriodo(2).find((item) => item.disciplina === "Fundamentos de Redes de computadores")
+  assert.equal(etica?.professor, "Claudinéia")
+  assert.equal(redes?.professor, "Edgar")
+  const quinta = classificarDia({
+    data: "2026-10-29",
+    hoje: "2026-10-28",
+    minutosAgora: 12 * 60,
+    periodo: 3,
+    inicioFrequencia: "2026-02-10",
+    periodoLetivo: PERIODO_LETIVO_PADRAO,
+    eventos: [],
+    presencas: [],
+  })
+  assert.equal(quinta.aulas.find((aula) => aula.disciplina === "Ética e Cidadania")?.professor, "Claudinéia")
+  const quarta = classificarDia({
+    data: "2026-10-28",
+    hoje: "2026-10-28",
+    minutosAgora: 12 * 60,
+    periodo: 1,
+    inicioFrequencia: "2026-02-10",
+    periodoLetivo: PERIODO_LETIVO_PADRAO,
+    eventos: [],
+    presencas: [],
+  })
+  assert.equal(quarta.aulas.find((aula) => aula.disciplina === "Introdução à Lógica")?.professor, "Ana Claudia Valentin")
+  assert.equal(
+    quarta.aulas.find((aula) => aula.disciplina === "Algoritmos e Linguagem de Programação I")?.professor,
+    "Vinicius Almeida",
+  )
+  const modelagem = disciplinasDoPeriodo(2).find((item) => item.disciplina === "Modelagem conceitual de dados")
+  const qualidade = disciplinasDoPeriodo(5).find((item) => item.disciplina === "Qualidade e Testes de Software")
+  const integrador = disciplinasDoPeriodo(4).find((item) => item.disciplina === "Projeto Integrador I")
+  assert.equal(modelagem?.professor, "Paulo Canedo")
+  assert.equal(qualidade?.professor, "Diogo Toral")
+  assert.equal(integrador?.professor, "Laila Alves")
+})
+
 test("provas e entregas caem no dia de aula da matéria", () => {
   const eventos = calendarioInstitucional()
   const feriados = feriadosDe(eventos)
