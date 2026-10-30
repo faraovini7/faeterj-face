@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { api } from "@/lib/api"
-import { GRADE, MODULOS } from "@/lib/grade"
+import { MODULOS } from "@/lib/grade"
 import {
   FILTRO_INICIAL,
   filtrarPresencas,
@@ -19,7 +19,7 @@ import { formatarData, rotuloDia, diaSemanaDaData } from "@/lib/tempo"
 import type { AlunoPublico, Periodo, Presenca } from "@/lib/tipos"
 import { cn } from "@/lib/utils"
 
-type Item = Presenca & { aluno: AlunoPublico | null }
+type Item = Presenca & { aluno: AlunoPublico | null; professor: string | null }
 
 const PAGINA = 8
 
@@ -507,7 +507,6 @@ export function PresencasPainel() {
               {visiveis.slice(0, limite).map((registro, indice) => {
                 const item = porId.get(registro.id)
                 if (!item) return null
-                const professor = GRADE.find((aula) => aula.id === item.aulaId)?.professor
                 const ativo = selecionada === item.id
                 return (
                   <button
@@ -530,7 +529,7 @@ export function PresencasPainel() {
                         <p className="mt-1 text-sm font-medium">{item.disciplina}</p>
                         <p className="text-sm text-[#3e5a73]">
                           {formatarData(item.data)} · {item.hora} · {item.inicioAula}–{item.fimAula}
-                          {professor ? ` · ${professor}` : ""}
+                          {item.professor ? ` · ${item.professor}` : ""}
                         </p>
                       </div>
                       {item.situacao === "atraso" ? (
@@ -591,14 +590,13 @@ function CartaoIndicador({
 }
 
 function Detalhe({ presenca }: { presenca: Item }) {
-  const professor = GRADE.find((aula) => aula.id === presenca.aulaId)?.professor
   return (
     <article className="painel-item rounded-2xl border-l-4 border-l-[#026bbf] bg-white p-5 shadow-sm ring-1 ring-[#d3e2f0]">
       <p className="text-xs font-semibold tracking-wide text-[#026bbf] uppercase">Registro selecionado</p>
       <h2 className="mt-1 text-xl font-semibold">{presenca.aluno?.nome ?? "Aluno removido"}</h2>
       <p className="mt-1 text-sm text-[#3e5a73]">
         {presenca.disciplina}
-        {professor ? ` · docente ${professor}` : ""} · {presenca.sala}
+        {presenca.professor ? ` · docente ${presenca.professor}` : ""} · {presenca.sala}
       </p>
       <p className="mt-3 text-sm leading-6">{presenca.mensagem}</p>
     </article>

@@ -1,6 +1,7 @@
 import { promises as fs } from "node:fs"
 import path from "node:path"
 import { calendarioInstitucional, PERIODO_LETIVO_PADRAO } from "./calendario.ts"
+import { docentesPadrao } from "./docentes.ts"
 import { seedDatabase } from "./seed.ts"
 import type { Database, PeriodoLetivo } from "./tipos"
 
@@ -19,13 +20,23 @@ function periodoLetivoDe(valor: PeriodoLetivo | undefined): PeriodoLetivo {
   }
 }
 
+function docentesDe(bruto: Partial<Database> | null) {
+  if (Array.isArray(bruto?.professores) && Array.isArray(bruto?.docencias)) {
+    return { professores: bruto.professores, docencias: bruto.docencias }
+  }
+  return docentesPadrao()
+}
+
 function normalizar(bruto: Partial<Database> | null): Database {
+  const docentes = docentesDe(bruto)
   return {
     periodoLetivo: periodoLetivoDe(bruto?.periodoLetivo),
     alunos: Array.isArray(bruto?.alunos) ? bruto.alunos : [],
     presencas: Array.isArray(bruto?.presencas) ? bruto.presencas : [],
     notas: Array.isArray(bruto?.notas) ? bruto.notas : [],
     calendario: Array.isArray(bruto?.calendario) ? bruto.calendario : calendarioInstitucional(),
+    professores: docentes.professores,
+    docencias: docentes.docencias,
   }
 }
 

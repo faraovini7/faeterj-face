@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useState, type ReactNode } from "react"
-import { CalendarDays, ClipboardCheck, House, LineChart, ScanFace, Users, type LucideIcon } from "lucide-react"
+import { CalendarDays, ClipboardCheck, GraduationCap, House, LineChart, ScanFace, Users, type LucideIcon } from "lucide-react"
 import { DetalhesCantos } from "@/components/detalhes-cantos"
 import { Button } from "@/components/ui/button"
 import { api } from "@/lib/api"
@@ -50,6 +50,7 @@ const LINKS: { href: string; rotulo: string; Icone: LucideIcon }[] = [
   { href: "/", rotulo: "Início", Icone: House },
   { href: "/checkin", rotulo: "Check-in", Icone: ScanFace },
   { href: "/alunos", rotulo: "Alunos", Icone: Users },
+  { href: "/professores", rotulo: "Professores", Icone: GraduationCap },
   { href: "/grade", rotulo: "Grade", Icone: CalendarDays },
   { href: "/presencas", rotulo: "Presenças", Icone: ClipboardCheck },
   { href: "/acompanhamento", rotulo: "Acompanhamento", Icone: LineChart },

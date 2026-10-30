@@ -64,10 +64,10 @@ export type DiaCalendario = DiaClassificado & {
   ehHoje: boolean
 }
 
-export function disciplinasDoPeriodo(periodo: Periodo) {
+export function disciplinasDoPeriodo(periodo: Periodo, grade?: Aula[]) {
   const nomes: string[] = []
   const aulas = new Map<string, Aula[]>()
-  for (const aula of aulasDoPeriodo(periodo)) {
+  for (const aula of aulasDoPeriodo(periodo, grade)) {
     const lista = aulas.get(aula.disciplina)
     if (!lista) {
       nomes.push(aula.disciplina)
@@ -202,6 +202,7 @@ export function classificarDia(opcoes: {
   periodoLetivo: PeriodoLetivo
   eventos: EventoAcademico[]
   presencas: Pick<Presenca, "data" | "aulaId" | "hora" | "situacao">[]
+  grade?: Aula[]
 }): DiaClassificado {
   const diaSemana = diaSemanaDaData(opcoes.data)
   const feriados = feriadosDe(opcoes.eventos)
@@ -217,7 +218,7 @@ export function classificarDia(opcoes: {
   )
   const aulasGrade =
     diaSemana >= 1 && diaSemana <= 5
-      ? aulasDoPeriodo(opcoes.periodo)
+      ? aulasDoPeriodo(opcoes.periodo, opcoes.grade)
           .filter((aula) => aula.diaSemana === diaSemana)
           .sort((a, b) => a.inicioMin - b.inicioMin)
       : []
@@ -276,6 +277,7 @@ export function montarMes(opcoes: {
   periodoLetivo: PeriodoLetivo
   eventos: EventoAcademico[]
   presencas: Pick<Presenca, "data" | "aulaId" | "hora" | "situacao">[]
+  grade?: Aula[]
 }): DiaCalendario[] {
   const primeiro = dataIso(opcoes.ano, opcoes.mes, 1)
   const inicio = somarDias(primeiro, -diaSemanaDaData(primeiro))

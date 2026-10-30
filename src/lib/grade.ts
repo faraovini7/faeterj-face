@@ -140,16 +140,16 @@ export const GRADE: Aula[] = [
   p5(5, 2, "Projeto Integrador II", "Laboratório de Informática", "80 horas", "Laila Alves"),
 ]
 
-export function aulasDoPeriodo(periodo: Periodo) {
-  return GRADE.filter((aulaAtual) => aulaAtual.periodo === periodo)
+export function aulasDoPeriodo(periodo: Periodo, grade: Aula[] = GRADE) {
+  return grade.filter((aulaAtual) => aulaAtual.periodo === periodo)
 }
 
 function textoAtraso(minutos: number) {
   return minutos === 1 ? "1 minuto" : `${minutos} minutos`
 }
 
-export function resolverCheckin(periodo: Periodo, relogio: Relogio): ResultadoGrade {
-  const aulasDia = GRADE.filter(
+export function resolverCheckin(periodo: Periodo, relogio: Relogio, grade: Aula[] = GRADE): ResultadoGrade {
+  const aulasDia = grade.filter(
     (aulaAtual) => aulaAtual.periodo === periodo && aulaAtual.diaSemana === relogio.diaSemana,
   ).sort((a, b) => a.inicioMin - b.inicioMin)
 
@@ -243,15 +243,18 @@ export function resolverCheckin(periodo: Periodo, relogio: Relogio): ResultadoGr
   }
 }
 
-export function resultadoDaPresenca(presenca: {
-  aulaId: string
-  situacao: "pontual" | "atraso"
-  minutosAtraso: number
-  mensagem: string
-}): ResultadoGrade {
+export function resultadoDaPresenca(
+  presenca: {
+    aulaId: string
+    situacao: "pontual" | "atraso"
+    minutosAtraso: number
+    mensagem: string
+  },
+  grade: Aula[] = GRADE,
+): ResultadoGrade {
   return {
     situacao: presenca.situacao,
-    aula: GRADE.find((aulaAtual) => aulaAtual.id === presenca.aulaId) ?? null,
+    aula: grade.find((aulaAtual) => aulaAtual.id === presenca.aulaId) ?? null,
     minutosAtraso: presenca.minutosAtraso,
     registraPresenca: true,
     rotuloAula: "Aula deste horário",

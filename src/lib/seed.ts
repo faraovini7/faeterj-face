@@ -1,4 +1,5 @@
 import { calendarioInstitucional, disciplinasDoPeriodo, ehDiaDeAula, feriadosDe, PERIODO_LETIVO_PADRAO } from "./calendario.ts"
+import { docentesPadrao } from "./docentes.ts"
 import { ROTULO_AVALIACAO } from "./desempenho.ts"
 import { aulasDoPeriodo } from "./grade.ts"
 import { dataEmBarraMansa, relogioBarraMansa, somarDias } from "./tempo.ts"
@@ -177,11 +178,14 @@ export function seedDatabase(): Database {
   const calendario = calendarioInstitucional()
   const alunos = alunosIniciais()
   const hoje = relogioBarraMansa().data
+  const docentes = docentesPadrao()
   return {
     periodoLetivo: PERIODO_LETIVO_PADRAO,
     alunos,
     presencas: presencasDemonstracao(alunos, calendario, hoje),
     notas: notasDemonstracao(alunos, calendario),
     calendario,
+    professores: docentes.professores,
+    docencias: docentes.docencias,
   }
 }

@@ -1,6 +1,7 @@
 import { connection } from "next/server"
 import { alunoPublico } from "@/lib/alunos"
 import { descritorValido, identificarAluno } from "@/lib/biometria/comparar"
+import { gradeComDocentes } from "@/lib/docentes"
 import { MODULOS, resolverCheckin, resultadoDaPresenca } from "@/lib/grade"
 import { calcularIdade, idadePorExtenso } from "@/lib/idade"
 import { alterarBase } from "@/lib/store"
@@ -34,7 +35,8 @@ export async function POST(request: Request) {
     }
 
     const aluno = identificado.aluno
-    const grade = resolverCheckin(aluno.periodo, relogio)
+    const gradeAtual = gradeComDocentes(db.professores, db.docencias)
+    const grade = resolverCheckin(aluno.periodo, relogio, gradeAtual)
     const idade = calcularIdade(aluno.nascimento, relogio.data)
     let presenca: Presenca | null = null
     let jaRegistrada = false
@@ -67,7 +69,7 @@ export async function POST(request: Request) {
       }
     }
 
-    const gradeExibida = jaRegistrada && presenca ? resultadoDaPresenca(presenca) : grade
+    const gradeExibida = jaRegistrada && presenca ? resultadoDaPresenca(presenca, gradeAtual) : grade
     const mensagem = jaRegistrada && presenca
       ? `${presenca.mensagem} Presença já registrada às ${presenca.hora}.`
       : grade.mensagem

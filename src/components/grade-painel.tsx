@@ -48,8 +48,8 @@ export function GradePainel() {
         <h1 className="mt-1 text-3xl font-semibold">Grade de Sistemas para Internet</h1>
         <p className="mt-2 max-w-3xl text-sm leading-6 text-[#3e5a73]">
           As disciplinas são as da matriz da FAETERJ Barra Mansa. O turno noturno tem dois blocos, 19:00–20:40 e
-          20:50–22:30, de segunda a sexta. O docente já definido aparece no horário, no check-in e no calendário do
-          aluno. O check-in usa o período do aluno para achar a aula daquele dia e hora.
+          20:50–22:30, de segunda a sexta. O docente de cada matéria vem do cadastro de professores e aparece no
+          horário, no check-in e no calendário do aluno.
         </p>
       </div>
 

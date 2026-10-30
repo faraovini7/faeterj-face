@@ -1,3 +1,4 @@
+import { gradeComDocentes } from "./docentes.ts"
 import { calcularIdade, idadePorExtenso } from "./idade.ts"
 import { disciplinasDoPeriodo, feriadosDe, montarMes, type DiaCalendario } from "./calendario.ts"
 import {
@@ -131,9 +132,10 @@ export function montarAcompanhamento(opcoes: {
   const inicio = inicioFrequenciaAluno(aluno.cadastradoEm, periodo)
   const presencas = opcoes.db.presencas.filter((presenca) => presenca.alunoId === aluno.id)
   const consulta = temPresenca(presencas)
+  const grade = gradeComDocentes(opcoes.db.professores ?? [], opcoes.db.docencias ?? [])
   const frequencia = resumirFrequencia(
     contarFrequencia({
-      aulas: disciplinasDoPeriodo(aluno.periodo).flatMap((item) => item.aulas),
+      aulas: disciplinasDoPeriodo(aluno.periodo, grade).flatMap((item) => item.aulas),
       inicio,
       fim: periodo.fim,
       hoje: opcoes.hoje,
@@ -145,7 +147,7 @@ export function montarAcompanhamento(opcoes: {
   )
 
   const notas = opcoes.db.notas.filter((nota) => nota.alunoId === aluno.id && nota.periodo === aluno.periodo)
-  const materias = disciplinasDoPeriodo(aluno.periodo).map((item) => {
+  const materias = disciplinasDoPeriodo(aluno.periodo, grade).map((item) => {
     const valores: Partial<Record<Avaliacao, number>> = {}
     for (const nota of notas) {
       if (nota.disciplina === item.disciplina) valores[nota.avaliacao] = nota.valor
@@ -196,6 +198,7 @@ export function montarAcompanhamento(opcoes: {
     periodoLetivo: periodo,
     eventos,
     presencas,
+    grade,
   })
   const doMes = dias.filter((dia) => dia.noMes)
   const marcosPeriodo = eventos.filter(

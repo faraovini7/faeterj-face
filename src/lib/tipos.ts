@@ -70,12 +70,27 @@ export type PeriodoLetivo = {
   frequenciaMinima: number
 }
 
+export type Professor = {
+  id: string
+  nome: string
+  email: string
+  cadastradoEm: string
+}
+
+export type Docencia = {
+  professorId: string
+  periodo: Periodo
+  disciplina: string
+}
+
 export type Database = {
   periodoLetivo: PeriodoLetivo
   alunos: Aluno[]
   presencas: Presenca[]
   notas: Nota[]
   calendario: EventoAcademico[]
+  professores: Professor[]
+  docencias: Docencia[]
 }
 
 export type Relogio = {

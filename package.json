@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "node scripts/start.mjs",
     "lint": "eslint",
-    "test": "node --experimental-strip-types --test src/lib/grade.test.ts src/lib/idade.test.ts src/lib/alunos.test.ts src/lib/biometria/comparar.test.ts src/lib/calendario.test.ts src/lib/desempenho.test.ts src/lib/acesso.test.ts src/lib/painel-presencas.test.ts"
+    "test": "node --experimental-strip-types --test src/lib/grade.test.ts src/lib/idade.test.ts src/lib/alunos.test.ts src/lib/biometria/comparar.test.ts src/lib/calendario.test.ts src/lib/desempenho.test.ts src/lib/acesso.test.ts src/lib/painel-presencas.test.ts src/lib/docentes.test.ts"
   },
   "dependencies": {
     "@vladmandic/face-api": "^1.7.15",
