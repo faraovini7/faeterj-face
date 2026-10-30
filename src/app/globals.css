@@ -128,3 +128,199 @@
     @apply font-sans;
   }
 }
+
+@keyframes facecheck-traco {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 180% 0;
+  }
+}
+
+@keyframes facecheck-varredura {
+  from {
+    top: -20%;
+  }
+  to {
+    top: 112%;
+  }
+}
+
+.facecheck-leitura {
+  -webkit-mask-image: url("/logo-facecheck.png");
+  mask-image: url("/logo-facecheck.png");
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  mix-blend-mode: screen;
+}
+
+.facecheck-brilho {
+  background-image: repeating-linear-gradient(
+    108deg,
+    transparent 0 14%,
+    rgba(170, 236, 255, 0.2) 18%,
+    rgba(255, 255, 255, 0.95) 22%,
+    rgba(90, 210, 255, 0.35) 26%,
+    transparent 32% 48%
+  );
+  background-size: 220% 100%;
+  animation: facecheck-traco 2.4s linear infinite;
+}
+
+.facecheck-varredura {
+  top: -20%;
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    rgba(150, 230, 255, 0.2) 32%,
+    rgba(255, 255, 255, 0.95) 50%,
+    rgba(70, 196, 255, 0.55) 68%,
+    transparent
+  );
+  animation: facecheck-varredura 2.1s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .facecheck-brilho,
+  .facecheck-varredura {
+    animation: none;
+    opacity: 0;
+  }
+}
+
+@keyframes painel-traco {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes painel-surgir {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes painel-flutuar {
+  0%,
+  100% {
+    transform: translateY(0);
+    box-shadow: 0 10px 18px rgba(1, 48, 79, 0.08);
+  }
+  50% {
+    transform: translateY(-14px);
+    box-shadow: 0 22px 30px rgba(1, 48, 79, 0.18);
+  }
+}
+
+@keyframes painel-pulso {
+  to {
+    stroke-dashoffset: -1;
+  }
+}
+
+@keyframes painel-brilho {
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+.painel-linha {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: painel-traco 1.15s ease-out forwards;
+}
+
+@keyframes painel-area {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 0.16;
+  }
+}
+
+.painel-area {
+  opacity: 0.16;
+  animation: painel-area 0.8s ease-out both;
+}
+
+.painel-rosca {
+  transition: stroke-dasharray 700ms ease;
+}
+
+.painel-faixa {
+  background-color: #01304f;
+  background-image: linear-gradient(110deg, #01304f 0%, #026bbf 28%, #7fd0ff 48%, #026bbf 68%, #01304f 100%);
+  background-size: 220% 220%;
+  animation: painel-brilho 5s ease-in-out infinite;
+}
+
+.painel-pulso {
+  stroke-dasharray: 0.14 0.86;
+  stroke-linecap: round;
+  animation: painel-pulso 2.6s linear infinite;
+}
+
+.painel-cartao {
+  animation: painel-flutuar 3.2s ease-in-out infinite;
+}
+
+.painel-cartao:nth-child(2) {
+  animation-delay: 0.4s;
+}
+
+.painel-cartao:nth-child(3) {
+  animation-delay: 0.8s;
+}
+
+.painel-cartao:nth-child(4) {
+  animation-delay: 1.2s;
+}
+
+.painel-cartao:hover {
+  animation: none;
+}
+
+.painel-item {
+  animation: painel-surgir 0.4s ease-out both;
+}
+
+.painel-barra {
+  transition: width 700ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .painel-linha {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+
+  .painel-pulso {
+    animation: none;
+    opacity: 0;
+  }
+
+  .painel-area,
+  .painel-faixa,
+  .painel-cartao,
+  .painel-item {
+    animation: none;
+  }
+
+  .painel-barra,
+  .painel-rosca {
+    transition: none;
+  }
+}

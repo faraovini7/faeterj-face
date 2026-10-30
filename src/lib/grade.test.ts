@@ -88,6 +88,49 @@ test("uma presença já gravada não vira atraso numa leitura seguinte", () => {
   assert.equal(resultado.minutosAtraso, 0)
 })
 
+test("Ética e Cidadania é da docente Claudinéia", () => {
+  const resultado = resolverCheckin(3, relogio(4, "20:50"))
+  assert.equal(resultado.situacao, "pontual")
+  assert.equal(resultado.aula?.disciplina, "Ética e Cidadania")
+  assert.equal(resultado.aula?.professor, "Claudinéia")
+})
+
+test("Fundamentos de Redes de Computadores é do docente Edgar", () => {
+  const resultado = resolverCheckin(2, relogio(4, "19:00"))
+  assert.equal(resultado.situacao, "pontual")
+  assert.equal(resultado.aula?.disciplina, "Fundamentos de Redes de computadores")
+  assert.equal(resultado.aula?.professor, "Edgar")
+})
+
+test("disciplina sem docente informado fica sem professor", () => {
+  const resultado = resolverCheckin(1, relogio(1, "19:00"))
+  assert.equal(resultado.aula?.professor, null)
+})
+
+test("cada docente fica em todos os horários da disciplina", () => {
+  const esperados: Record<string, string> = {
+    "Inglês Instrumental": "Pablo Cotrim",
+    "Algoritmos e Linguagem de Programação I": "Vinicius Almeida",
+    "Introdução à Lógica": "Ana Claudia Valentin",
+    "Matemática Aplicada": "Alini Reis",
+    "Fundamentos de Sistemas Operacionais": "Diogo Toral",
+    "Modelagem conceitual de dados": "Paulo Canedo",
+    "Fundamentos de Redes de computadores": "Edgar",
+    "Ética e Cidadania": "Claudinéia",
+    "Projeto Integrador I": "Laila Alves",
+    "Projeto Integrador II": "Laila Alves",
+    "Qualidade e Testes de Software": "Diogo Toral",
+  }
+  for (const [disciplina, professor] of Object.entries(esperados)) {
+    const aulas = GRADE.filter((aula) => aula.disciplina === disciplina)
+    assert.ok(aulas.length > 0, disciplina)
+    assert.ok(
+      aulas.every((aula) => aula.professor === professor),
+      `${disciplina} deveria ser de ${professor}`,
+    )
+  }
+})
+
 test("fim de semana não tem aula", () => {
   const resultado = resolverCheckin(1, relogio(0, "19:30"))
   assert.equal(resultado.situacao, "sem-aula")

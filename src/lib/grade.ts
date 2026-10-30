@@ -26,6 +26,7 @@ function aula(
   disciplina: string,
   sala: string,
   cargaHoraria: string,
+  professor: string | null = null,
 ): Aula {
   const faixa = BLOCOS[bloco]
   return {
@@ -33,6 +34,7 @@ function aula(
     periodo,
     diaSemana,
     disciplina,
+    professor,
     sala,
     cargaHoraria,
     modulo: MODULOS[periodo],
@@ -40,36 +42,66 @@ function aula(
   }
 }
 
-const p1 = (dia: Aula["diaSemana"], bloco: Bloco, disciplina: string, sala: string, carga: string) =>
-  aula(1, dia, bloco, disciplina, sala, carga)
-const p2 = (dia: Aula["diaSemana"], bloco: Bloco, disciplina: string, sala: string, carga: string) =>
-  aula(2, dia, bloco, disciplina, sala, carga)
-const p3 = (dia: Aula["diaSemana"], bloco: Bloco, disciplina: string, sala: string, carga: string) =>
-  aula(3, dia, bloco, disciplina, sala, carga)
-const p4 = (dia: Aula["diaSemana"], bloco: Bloco, disciplina: string, sala: string, carga: string) =>
-  aula(4, dia, bloco, disciplina, sala, carga)
-const p5 = (dia: Aula["diaSemana"], bloco: Bloco, disciplina: string, sala: string, carga: string) =>
-  aula(5, dia, bloco, disciplina, sala, carga)
+const p1 = (
+  dia: Aula["diaSemana"],
+  bloco: Bloco,
+  disciplina: string,
+  sala: string,
+  carga: string,
+  professor: string | null = null,
+) => aula(1, dia, bloco, disciplina, sala, carga, professor)
+const p2 = (
+  dia: Aula["diaSemana"],
+  bloco: Bloco,
+  disciplina: string,
+  sala: string,
+  carga: string,
+  professor: string | null = null,
+) => aula(2, dia, bloco, disciplina, sala, carga, professor)
+const p3 = (
+  dia: Aula["diaSemana"],
+  bloco: Bloco,
+  disciplina: string,
+  sala: string,
+  carga: string,
+  professor: string | null = null,
+) => aula(3, dia, bloco, disciplina, sala, carga, professor)
+const p4 = (
+  dia: Aula["diaSemana"],
+  bloco: Bloco,
+  disciplina: string,
+  sala: string,
+  carga: string,
+  professor: string | null = null,
+) => aula(4, dia, bloco, disciplina, sala, carga, professor)
+const p5 = (
+  dia: Aula["diaSemana"],
+  bloco: Bloco,
+  disciplina: string,
+  sala: string,
+  carga: string,
+  professor: string | null = null,
+) => aula(5, dia, bloco, disciplina, sala, carga, professor)
 
 export const GRADE: Aula[] = [
   p1(1, 1, "Metodologia da Pesquisa Científico-Tecnológica", "Sala 2", "60 horas"),
   p1(1, 2, "Português Instrumental", "Sala 2", "60 horas"),
-  p1(2, 1, "Inglês Instrumental", "Sala 4", "40 horas"),
-  p1(2, 2, "Algoritmos e Linguagem de Programação I", "Laboratório de Informática", "120 horas"),
-  p1(3, 1, "Algoritmos e Linguagem de Programação I", "Laboratório de Informática", "120 horas"),
-  p1(3, 2, "Introdução à Lógica", "Sala 2", "60 horas"),
+  p1(2, 1, "Inglês Instrumental", "Sala 4", "40 horas", "Pablo Cotrim"),
+  p1(2, 2, "Algoritmos e Linguagem de Programação I", "Laboratório de Informática", "120 horas", "Vinicius Almeida"),
+  p1(3, 1, "Algoritmos e Linguagem de Programação I", "Laboratório de Informática", "120 horas", "Vinicius Almeida"),
+  p1(3, 2, "Introdução à Lógica", "Sala 2", "60 horas", "Ana Claudia Valentin"),
   p1(4, 1, "Organização de Computadores", "Laboratório de Redes", "40 horas"),
-  p1(4, 2, "Matemática Aplicada", "Sala 4", "60 horas"),
-  p1(5, 1, "Fundamentos de Sistemas Operacionais", "Laboratório de Redes", "60 horas"),
-  p1(5, 2, "Matemática Aplicada", "Sala 4", "60 horas"),
+  p1(4, 2, "Matemática Aplicada", "Sala 4", "60 horas", "Alini Reis"),
+  p1(5, 1, "Fundamentos de Sistemas Operacionais", "Laboratório de Redes", "60 horas", "Diogo Toral"),
+  p1(5, 2, "Matemática Aplicada", "Sala 4", "60 horas", "Alini Reis"),
 
   p2(1, 1, "Algoritmos e Linguagem de Programação II", "Laboratório de Informática", "60 horas"),
   p2(1, 2, "Engenharia de Software e da Usabilidade", "Sala 4", "60 horas"),
-  p2(2, 1, "Modelagem conceitual de dados", "Laboratório de Informática", "60 horas"),
+  p2(2, 1, "Modelagem conceitual de dados", "Laboratório de Informática", "60 horas", "Paulo Canedo"),
   p2(2, 2, "Programação e Design para Web I", "Laboratório de Informática", "60 horas"),
   p2(3, 1, "Estatística Aplicada", "Sala 2", "40 horas"),
   p2(3, 2, "Gestão Ambiental e responsabilidade Social", "Sala 6", "40 horas"),
-  p2(4, 1, "Fundamentos de Redes de computadores", "Laboratório de Redes", "80 horas"),
+  p2(4, 1, "Fundamentos de Redes de computadores", "Laboratório de Redes", "80 horas", "Edgar"),
   p2(4, 2, "Fundamentos de Estruturas de Dados", "Laboratório de Informática", "40 horas"),
   p2(5, 1, "Introdução à Administração", "Sala 4", "60 horas"),
   p2(5, 2, "Programação e Design para Web I", "Laboratório de Informática", "60 horas"),
@@ -81,7 +113,7 @@ export const GRADE: Aula[] = [
   p3(3, 1, "Análise e Projeto de Sistemas", "Sala 2", "120 horas"),
   p3(3, 2, "Análise e Projeto de Sistemas", "Sala 2", "120 horas"),
   p3(4, 1, "Gestão de Processos", "Sala 6", "60 horas"),
-  p3(4, 2, "Ética e Cidadania", "Sala 4", "60 horas"),
+  p3(4, 2, "Ética e Cidadania", "Sala 4", "60 horas", "Claudinéia"),
   p3(5, 1, "Programação e Design para Web II", "Laboratório de Informática", "80 horas"),
   p3(5, 2, "Gestão de Projetos Inovadores", "Sala 4", "60 horas"),
 
@@ -89,23 +121,23 @@ export const GRADE: Aula[] = [
   p4(1, 2, "Programação Cliente/Servidor", "Laboratório de Informática", "60 horas"),
   p4(2, 1, "Eletiva I", "Sala 6", "40 horas"),
   p4(2, 2, "Gestão de Sistemas Digitais na WEB", "Laboratório de Informática", "60 horas"),
-  p4(3, 1, "Projeto Integrador I", "Laboratório de Informática", "80 horas"),
+  p4(3, 1, "Projeto Integrador I", "Laboratório de Informática", "80 horas", "Laila Alves"),
   p4(3, 2, "Programação para Dispositivos Móveis", "Laboratório de Informática", "80 horas"),
   p4(4, 1, "Comércio Eletrônico e Marketing Digital", "Sala 4", "60 horas"),
   p4(4, 2, "Segurança em Sistemas Computacionais", "Laboratório de Redes", "60 horas"),
-  p4(5, 1, "Projeto Integrador I", "Laboratório de Informática", "80 horas"),
+  p4(5, 1, "Projeto Integrador I", "Laboratório de Informática", "80 horas", "Laila Alves"),
   p4(5, 2, "Programação para Dispositivos Móveis", "Laboratório de Informática", "80 horas"),
 
   p5(1, 1, "Programação e Design para Web III", "Laboratório de Informática", "80 horas"),
   p5(1, 2, "Legislação em negócios digitais", "Sala 4", "40 horas"),
   p5(2, 1, "Logística e Economia Digital", "Sala 6", "40 horas"),
   p5(2, 2, "Governança de TI", "Sala 2", "60 horas"),
-  p5(3, 1, "Projeto Integrador II", "Laboratório de Informática", "80 horas"),
+  p5(3, 1, "Projeto Integrador II", "Laboratório de Informática", "80 horas", "Laila Alves"),
   p5(3, 2, "Eletiva II", "Sala 6", "40 horas"),
-  p5(4, 1, "Qualidade e Testes de Software", "Laboratório de Informática", "60 horas"),
+  p5(4, 1, "Qualidade e Testes de Software", "Laboratório de Informática", "60 horas", "Diogo Toral"),
   p5(4, 2, "Programação e Design para Web III", "Laboratório de Informática", "80 horas"),
   p5(5, 1, "Governança de TI", "Sala 2", "60 horas"),
-  p5(5, 2, "Projeto Integrador II", "Laboratório de Informática", "80 horas"),
+  p5(5, 2, "Projeto Integrador II", "Laboratório de Informática", "80 horas", "Laila Alves"),
 ]
 
 export function aulasDoPeriodo(periodo: Periodo) {

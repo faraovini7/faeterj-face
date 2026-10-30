@@ -26,6 +26,15 @@ type CheckinOk = {
   jaRegistrada: boolean
 }
 
+const DURACAO_LEITURA_MS = 2300
+
+type CaixaLeitura = {
+  esquerda: number
+  topo: number
+  largura: number
+  altura: number
+}
+
 const EXEMPLO: CartaoDados = {
   aluno: {
     nome: "Lucas Henrique Dias",
@@ -50,7 +59,8 @@ export function CheckinPainel() {
   const bloqueio = useRef(0)
   const amostras = useRef(0)
   const arquivoRef = useRef<HTMLInputElement>(null)
-  const registrarRef = useRef<(descritor: number[]) => Promise<void>>(async () => {})
+  const confirmarRef = useRef<(descritor: number[], caixa: CaixaLeitura | null) => Promise<void>>(async () => {})
+  const vivo = useRef(true)
 
   const [modelos, setModelos] = useState<"carregando" | "pronto" | "erro">("carregando")
   const [camera, setCamera] = useState<"pedindo" | "ativa" | "negada">("pedindo")
@@ -60,6 +70,20 @@ export function CheckinPainel() {
   const [cartao, setCartao] = useState<CartaoDados | null>(null)
   const [semBiometria, setSemBiometria] = useState(false)
   const [exemploAberto, setExemploAberto] = useState(false)
+  const [leitura, setLeitura] = useState<CaixaLeitura | null>(null)
+  const [preview, setPreview] = useState<string | null>(null)
+
+  useEffect(() => {
+    vivo.current = true
+    return () => {
+      vivo.current = false
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!preview) return
+    return () => URL.revokeObjectURL(preview)
+  }, [preview])
 
   useEffect(() => {
     let ativo = true
@@ -163,10 +187,11 @@ export function CheckinPainel() {
             setStatus("Há mais de um rosto no quadro. O check-in é de um aluno por vez.")
           } else {
             amostras.current += 1
-            setStatus("Lendo a biometria facial…")
+            setStatus(amostras.current >= 2 ? "Varredura biométrica em andamento…" : "Rosto encontrado. Iniciando a leitura…")
+            const caixa = caixaNaTela(video, rostos[0].detection.box)
             if (amostras.current >= 2) {
               amostras.current = 0
-              await registrarRef.current(descritorDeDeteccao(rostos[0].descriptor))
+              await confirmarRef.current(descritorDeDeteccao(rostos[0].descriptor), caixa)
             }
           }
         } catch {
@@ -183,15 +208,34 @@ export function CheckinPainel() {
     }
   }, [modelos, camera])
 
-  async function registrar(descritor: number[]) {
+  async function confirmarDepoisDaLeitura(descritor: number[], caixa: CaixaLeitura | null) {
     if (enviando.current || Date.now() < bloqueio.current) return
     enviando.current = true
-    setStatus("Consultando a grade do período…")
+    setErro(null)
+    setCartao(null)
+    const video = videoRef.current
+    const quadro = video?.parentElement
+    const tela =
+      caixa ??
+      (quadro && quadro.clientWidth > 0
+        ? { esquerda: 0, topo: 0, largura: quadro.clientWidth, altura: quadro.clientHeight }
+        : null)
+    if (video && canvasRef.current) desenharRostos(video, canvasRef.current, [])
+    setLeitura(tela)
+    setStatus("Varredura biométrica em andamento…")
+    const reduzido = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    await esperar(reduzido ? 400 : DURACAO_LEITURA_MS)
+    if (!vivo.current) {
+      enviando.current = false
+      return
+    }
+    setStatus("Confirmando o check-in…")
     try {
       const dados = await api<CheckinOk>("/api/checkin", {
         method: "POST",
         body: JSON.stringify({ descritor }),
       })
+      if (!vivo.current) return
       setCartao({
         aluno: dados.aluno,
         grade: dados.grade,
@@ -202,17 +246,22 @@ export function CheckinPainel() {
       setStatus(statusDoCheckin(dados))
       bloqueio.current = Date.now() + 8000
     } catch (falha) {
+      if (!vivo.current) return
       const mensagem = falha instanceof Error ? falha.message : "Não foi possível registrar o check-in."
       setErro(mensagem)
       setStatus(mensagem)
       bloqueio.current = Date.now() + 2500
     } finally {
+      if (vivo.current) {
+        setLeitura(null)
+        setPreview(null)
+      }
       enviando.current = false
     }
   }
 
   useEffect(() => {
-    registrarRef.current = registrar
+    confirmarRef.current = confirmarDepoisDaLeitura
   })
 
   async function enviarFoto(arquivo: File) {
@@ -221,15 +270,26 @@ export function CheckinPainel() {
       setErro("Os modelos de biometria ainda estão carregando.")
       return
     }
+    const url = URL.createObjectURL(arquivo)
+    setPreview(url)
     try {
       const imagem = await carregarImagem(arquivo)
       const rostos = await lerRostos(faceapi, imagem)
       if (rostos.length !== 1) {
+        setPreview(null)
         setErro(rostos.length === 0 ? "Nenhum rosto foi encontrado na foto." : "A foto precisa ter apenas um rosto.")
         return
       }
-      await registrar(descritorDeDeteccao(rostos[0].descriptor))
+      const quadro = videoRef.current?.parentElement
+      const caixa = quadro
+        ? caixaNaTela(
+            { videoWidth: imagem.naturalWidth, videoHeight: imagem.naturalHeight, clientWidth: quadro.clientWidth, clientHeight: quadro.clientHeight },
+            rostos[0].detection.box,
+          )
+        : null
+      await confirmarDepoisDaLeitura(descritorDeDeteccao(rostos[0].descriptor), caixa)
     } catch {
+      setPreview(null)
       setErro("Não foi possível ler a foto enviada.")
     }
   }
@@ -241,8 +301,9 @@ export function CheckinPainel() {
           <p className="text-sm font-semibold tracking-wide text-[#026bbf] uppercase">Check-in acadêmico</p>
           <h1 className="mt-1 text-3xl font-semibold">Biometria na entrada da aula</h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-[#3e5a73]">
-            O rosto identifica o aluno. O cartão mostra o nome, o período, a idade e a disciplina da grade neste
-            dia e horário. Se a leitura passar do início da aula, o aviso de atraso aparece no cartão.
+            O rosto identifica o aluno. O cartão mostra o nome, o período, a idade, a disciplina da grade neste
+            dia e horário e o docente, quando a disciplina já tem professor definido. Se a leitura passar do início
+            da aula, o aviso de atraso aparece no cartão.
           </p>
         </div>
         <div className="rounded-2xl bg-[#01304f] px-4 py-3 text-white">
@@ -268,12 +329,16 @@ export function CheckinPainel() {
         <section className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-[#d3e2f0]">
           <div className="flex items-center justify-between bg-[#01304f] px-4 py-3 text-white">
             <p className="text-sm font-semibold">Câmera</p>
-            <p className="text-xs text-white/75">{camera === "ativa" ? "Ao vivo" : "Sem câmera"}</p>
+            <p className="text-xs text-white/75">
+              {leitura ? "Lendo o rosto" : camera === "ativa" ? "Ao vivo" : "Sem câmera"}
+            </p>
           </div>
-          <div className="relative bg-[#01304f]">
-            <video ref={videoRef} playsInline muted className="aspect-[4/3] w-full object-cover" />
+          <div className="relative aspect-[4/3] bg-[#01304f]">
+            <video ref={videoRef} playsInline muted className="absolute inset-0 h-full w-full object-cover" />
+            {preview ? <img src={preview} alt="" className="absolute inset-0 h-full w-full object-cover" /> : null}
             <canvas ref={canvasRef} className="pointer-events-none absolute inset-0 h-full w-full" />
-            {camera !== "ativa" ? (
+            {leitura ? <MolduraLeitura caixa={leitura} /> : null}
+            {camera !== "ativa" && !preview ? (
               <div className="absolute inset-0 flex items-center justify-center px-6 text-center text-sm text-white">
                 {status}
               </div>
@@ -315,6 +380,7 @@ export function CheckinPainel() {
             <section className="rounded-2xl border border-dashed border-[#026bbf] bg-white px-5 py-8">
               <h2 className="text-lg font-semibold">O cartão aparece aqui</h2>
               <ul className="mt-3 space-y-2 text-sm leading-6 text-[#3e5a73]">
+                <li>A varredura aparece no rosto e o cartão só entra depois da leitura</li>
                 <li>Nome do aluno reconhecido pela biometria</li>
                 <li>Período que está cursando e o módulo da matriz</li>
                 <li>Idade calculada pela data de nascimento</li>
@@ -326,6 +392,46 @@ export function CheckinPainel() {
           {exemploAberto ? <CartaoCheckin dados={EXEMPLO} exemplo /> : null}
         </div>
       </div>
+    </div>
+  )
+}
+
+function esperar(ms: number) {
+  return new Promise((resolve) => window.setTimeout(resolve, ms))
+}
+
+function caixaNaTela(
+  origem: { videoWidth: number; videoHeight: number; clientWidth: number; clientHeight: number },
+  box: { x: number; y: number; width: number; height: number },
+): CaixaLeitura | null {
+  const { videoWidth, videoHeight, clientWidth, clientHeight } = origem
+  if (videoWidth === 0 || videoHeight === 0 || clientWidth === 0 || clientHeight === 0) return null
+  const escala = Math.max(clientWidth / videoWidth, clientHeight / videoHeight)
+  const deslocX = (clientWidth - videoWidth * escala) / 2
+  const deslocY = (clientHeight - videoHeight * escala) / 2
+  return {
+    esquerda: box.x * escala + deslocX,
+    topo: box.y * escala + deslocY,
+    largura: box.width * escala,
+    altura: box.height * escala,
+  }
+}
+
+function MolduraLeitura({ caixa }: { caixa: CaixaLeitura }) {
+  return (
+    <div
+      data-testid="leitura-biometrica"
+      className="pointer-events-none absolute z-10 overflow-hidden"
+      style={{ left: caixa.esquerda, top: caixa.topo, width: caixa.largura, height: caixa.altura }}
+    >
+      <div className="facecheck-brilho absolute inset-0 opacity-90 mix-blend-screen" />
+      <div className="absolute inset-0 overflow-hidden">
+        <div className="facecheck-varredura absolute inset-x-0 h-[18%] mix-blend-screen" />
+      </div>
+      <span className="absolute top-0 left-0 h-6 w-6 border-t-[3px] border-l-[3px] border-[#9eebff]" />
+      <span className="absolute top-0 right-0 h-6 w-6 border-t-[3px] border-r-[3px] border-[#9eebff]" />
+      <span className="absolute bottom-0 left-0 h-6 w-6 border-b-[3px] border-l-[3px] border-[#9eebff]" />
+      <span className="absolute right-0 bottom-0 h-6 w-6 border-r-[3px] border-b-[3px] border-[#9eebff]" />
     </div>
   )
 }

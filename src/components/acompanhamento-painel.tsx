@@ -386,7 +386,9 @@ export function AcompanhamentoPainel({ alunoInicial }: { alunoInicial: string | 
                       <span className="font-semibold">
                         {aula.inicio}–{aula.fim} · {aula.disciplina}
                       </span>
-                      <span className="text-[#3e5a73]"> · {aula.sala} · {textoAula(aula)}</span>
+                      <span className="text-[#3e5a73]">
+                        {aula.professor ? ` · ${aula.professor}` : ""} · {aula.sala} · {textoAula(aula)}
+                      </span>
                     </p>
                   ))}
                   {diaAtivo.marcos.map((marco) => (
@@ -432,7 +434,10 @@ function MateriaCard({ materia }: { materia: MateriaVisao }) {
   return (
     <article className={cn("rounded-2xl border-l-4 bg-white p-4 ring-1 ring-[#d3e2f0]", borda)}>
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <h3 className="font-semibold">{materia.disciplina}</h3>
+        <div>
+          <h3 className="font-semibold">{materia.disciplina}</h3>
+          {materia.professor ? <p className="text-sm text-[#3e5a73]">Docente: {materia.professor}</p> : null}
+        </div>
         <Badge variant={materia.situacao === "abaixo" ? "destructive" : "secondary"}>
           Média {materia.mediaTexto}
         </Badge>
