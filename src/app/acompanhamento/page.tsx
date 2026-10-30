@@ -1,6 +1,19 @@
+import { Suspense } from "react";
 import { AcompanhamentoPainel } from "@/components/acompanhamento-painel";
 
-export default async function AcompanhamentoPage({
+export default function AcompanhamentoPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  return (
+    <Suspense fallback={<p className="text-sm text-[#3e5a73]">Carregando o acompanhamento…</p>}>
+      <PainelComAluno searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function PainelComAluno({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
