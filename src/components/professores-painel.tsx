@@ -31,6 +31,9 @@ type Materia = {
   disciplina: string
   professorId: string | null
   horarios: { diaSemana: number; inicio: string; fim: string; sala: string }[]
+  acrescentada: boolean
+  sala: string
+  cargaHoraria: string
 }
 
 type Professor = {
@@ -63,6 +66,12 @@ export function ProfessoresPainel() {
   const [edicaoNome, setEdicaoNome] = useState("")
   const [edicaoEmail, setEdicaoEmail] = useState("")
   const [exclusao, setExclusao] = useState<Professor | null>(null)
+  const [materiaNome, setMateriaNome] = useState("")
+  const [materiaDia, setMateriaDia] = useState("sem-horario")
+  const [materiaBloco, setMateriaBloco] = useState("1")
+  const [materiaSala, setMateriaSala] = useState("")
+  const [materiaCarga, setMateriaCarga] = useState("")
+  const [materiaExclusao, setMateriaExclusao] = useState<Materia | null>(null)
 
   useEffect(() => {
     let ativo = true
@@ -145,6 +154,50 @@ export function ProfessoresPainel() {
     }
   }
 
+  async function adicionarMateria(evento: FormEvent) {
+    evento.preventDefault()
+    setSalvando(true)
+    try {
+      const resposta = await api<Resposta>("/api/materias", {
+        method: "POST",
+        body: JSON.stringify({
+          disciplina: materiaNome,
+          periodo,
+          diaSemana: materiaDia === "sem-horario" ? null : Number(materiaDia),
+          bloco: materiaDia === "sem-horario" ? null : Number(materiaBloco),
+          sala: materiaSala,
+          cargaHoraria: materiaCarga,
+        }),
+      })
+      setDados(resposta)
+      setMateriaNome("")
+      setMateriaDia("sem-horario")
+      setMateriaBloco("1")
+      setMateriaSala("")
+      setMateriaCarga("")
+      toast.success("Matéria acrescentada na grade deste período.")
+    } catch (falha) {
+      toast.error(falha instanceof Error ? falha.message : "Não foi possível acrescentar a matéria.")
+    } finally {
+      setSalvando(false)
+    }
+  }
+
+  async function confirmarExclusaoMateria() {
+    if (!materiaExclusao) return
+    try {
+      const resposta = await api<Resposta>("/api/materias", {
+        method: "DELETE",
+        body: JSON.stringify({ periodo: materiaExclusao.periodo, disciplina: materiaExclusao.disciplina }),
+      })
+      setDados(resposta)
+      setMateriaExclusao(null)
+      toast.success("Matéria removida da grade.")
+    } catch (falha) {
+      toast.error(falha instanceof Error ? falha.message : "Não foi possível remover a matéria.")
+    }
+  }
+
   async function confirmarExclusao() {
     if (!exclusao) return
     try {
@@ -166,8 +219,9 @@ export function ProfessoresPainel() {
         <p className="text-sm font-semibold tracking-wide text-[#026bbf] uppercase">Docentes</p>
         <h1 className="mt-1 text-3xl font-semibold">Professores e matérias</h1>
         <p className="mt-2 max-w-3xl text-sm leading-6 text-[#3e5a73]">
-          Cadastre quem leciona em Sistemas para Internet e ligue cada professor à disciplina do período. A mesma
-          pessoa pode ter várias matérias. O nome escolhido aparece na grade, no check-in e no acompanhamento do aluno.
+          Cadastre quem leciona em Sistemas para Internet e ligue cada professor à disciplina do período. Quando a
+          instituição incluir uma matéria nova, acrescente o nome na grade do período. A mesma pessoa pode ter várias
+          matérias. O nome escolhido aparece na grade, no check-in e no acompanhamento do aluno.
         </p>
       </div>
 
@@ -221,6 +275,88 @@ export function ProfessoresPainel() {
             ))}
           </div>
 
+          <form onSubmit={adicionarMateria} className="grid gap-4 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-[#d3e2f0] sm:p-5 md:grid-cols-2">
+            <div className="md:col-span-2">
+              <h2 className="text-xl font-semibold">Nova matéria no {periodo}º período</h2>
+              <p className="mt-1 text-sm leading-6 text-[#3e5a73]">
+                Escreva a disciplina que passar a existir na grade. Se o dia e o bloco ainda não foram definidos, deixe
+                o horário em aberto. Um bloco ocupado continua com a matéria que já está nele.
+              </p>
+            </div>
+            <div className="grid gap-1.5 md:col-span-2">
+              <Label htmlFor="materia-nome">Nome da matéria</Label>
+              <Input
+                id="materia-nome"
+                value={materiaNome}
+                onChange={(evento) => setMateriaNome(evento.target.value)}
+                required
+                minLength={3}
+                className="h-11"
+                placeholder="Nome da disciplina"
+              />
+            </div>
+            <div className="grid gap-1.5">
+              <Label>Dia da semana</Label>
+              <Select value={materiaDia} onValueChange={setMateriaDia}>
+                <SelectTrigger className="h-11 w-full">
+                  <SelectValue placeholder="Dia" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="sem-horario">Horário ainda em aberto</SelectItem>
+                  {[1, 2, 3, 4, 5].map((dia) => (
+                    <SelectItem key={dia} value={String(dia)}>
+                      {rotuloDia(dia).replace(/^./, (letra) => letra.toUpperCase())}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            {materiaDia === "sem-horario" ? (
+              <div className="grid gap-1.5">
+                <Label>Bloco</Label>
+                <p className="flex h-11 items-center text-sm text-[#3e5a73]">O horário fica em aberto.</p>
+              </div>
+            ) : (
+              <div className="grid gap-1.5">
+                <Label>Bloco</Label>
+                <Select value={materiaBloco} onValueChange={setMateriaBloco}>
+                  <SelectTrigger className="h-11 w-full">
+                    <SelectValue placeholder="Bloco" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="1">19:00–20:40</SelectItem>
+                    <SelectItem value="2">20:50–22:30</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+            <div className="grid gap-1.5">
+              <Label htmlFor="materia-sala">Sala</Label>
+              <Input
+                id="materia-sala"
+                value={materiaSala}
+                onChange={(evento) => setMateriaSala(evento.target.value)}
+                className="h-11"
+                placeholder="Opcional"
+              />
+            </div>
+            <div className="grid gap-1.5">
+              <Label htmlFor="materia-carga">Carga horária</Label>
+              <Input
+                id="materia-carga"
+                value={materiaCarga}
+                onChange={(evento) => setMateriaCarga(evento.target.value)}
+                className="h-11"
+                placeholder="Opcional, por exemplo 60 horas"
+              />
+            </div>
+            <div className="md:col-span-2">
+              <Button type="submit" className="h-11" disabled={salvando}>
+                {salvando ? "Salvando…" : "Adicionar matéria"}
+              </Button>
+            </div>
+          </form>
+
           <section className="space-y-3">
             <div>
               <h2 className="text-xl font-semibold">
@@ -235,14 +371,28 @@ export function ProfessoresPainel() {
                 const chave = chaveMateria(materia.periodo, materia.disciplina)
                 return (
                   <article key={chave} className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-[#d3e2f0]">
-                    <h3 className="font-semibold">{materia.disciplina}</h3>
-                    <ul className="mt-2 space-y-1 text-sm text-[#3e5a73]">
-                      {materia.horarios.map((horario) => (
-                        <li key={`${horario.diaSemana}-${horario.inicio}`}>
-                          {rotuloDia(horario.diaSemana)} · {horario.inicio}–{horario.fim} · {horario.sala}
-                        </li>
-                      ))}
-                    </ul>
+                    <div className="flex items-start justify-between gap-3">
+                      <h3 className="font-semibold">{materia.disciplina}</h3>
+                      {materia.acrescentada ? (
+                        <span className="shrink-0 rounded-full bg-[#e7f1fa] px-2 py-0.5 text-xs font-semibold text-[#026bbf]">
+                          Acrescentada
+                        </span>
+                      ) : null}
+                    </div>
+                    {materia.horarios.length === 0 ? (
+                      <p className="mt-2 text-sm text-[#3e5a73]">
+                        Horário ainda em aberto
+                        {materia.cargaHoraria && materia.cargaHoraria !== "A definir" ? ` · ${materia.cargaHoraria}` : ""}
+                      </p>
+                    ) : (
+                      <ul className="mt-2 space-y-1 text-sm text-[#3e5a73]">
+                        {materia.horarios.map((horario) => (
+                          <li key={`${horario.diaSemana}-${horario.inicio}`}>
+                            {rotuloDia(horario.diaSemana)} · {horario.inicio}–{horario.fim} · {horario.sala}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                     <div className="mt-3 grid gap-1.5">
                       <Label htmlFor={`docente-${chave}`}>Professor da matéria</Label>
                       <Select
@@ -263,6 +413,17 @@ export function ProfessoresPainel() {
                         </SelectContent>
                       </Select>
                     </div>
+                    {materia.acrescentada ? (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="mt-3 h-10"
+                        onClick={() => setMateriaExclusao(materia)}
+                      >
+                        <Trash2 />
+                        Remover matéria
+                      </Button>
+                    ) : null}
                   </article>
                 )
               })}
@@ -349,6 +510,26 @@ export function ProfessoresPainel() {
           <DialogFooter>
             <Button type="submit" form="editar-professor" className="h-11" disabled={salvando}>
               Salvar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={Boolean(materiaExclusao)} onOpenChange={(aberto) => !aberto && setMateriaExclusao(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Remover {materiaExclusao?.disciplina}?</DialogTitle>
+            <DialogDescription>
+              A matéria sai da grade deste período. O docente deixa de aparecer nela. As matérias da matriz oficial
+              permanecem.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setMateriaExclusao(null)}>
+              Cancelar
+            </Button>
+            <Button type="button" variant="destructive" onClick={() => void confirmarExclusaoMateria()}>
+              Remover matéria
             </Button>
           </DialogFooter>
         </DialogContent>

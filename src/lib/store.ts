@@ -37,6 +37,7 @@ function normalizar(bruto: Partial<Database> | null): Database {
     calendario: Array.isArray(bruto?.calendario) ? bruto.calendario : calendarioInstitucional(),
     professores: docentes.professores,
     docencias: docentes.docencias,
+    aulasExtras: Array.isArray(bruto?.aulasExtras) ? bruto.aulasExtras : [],
   }
 }
 

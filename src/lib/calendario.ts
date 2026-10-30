@@ -180,6 +180,54 @@ export function calendarioInstitucional(periodoLetivo = PERIODO_LETIVO_PADRAO): 
   return eventos.sort((a, b) => a.data.localeCompare(b.data) || a.titulo.localeCompare(b.titulo, "pt-BR"))
 }
 
+const ETAPAS_MATERIA = [
+  { segunda: SEMANAS.trabalho1, tipo: "entrega" as const, codigo: "trabalho-1", titulo: "Trabalho 1" },
+  { segunda: SEMANAS.av1, tipo: "prova" as const, codigo: "av1", titulo: "AV1" },
+  { segunda: SEMANAS.trabalho2, tipo: "entrega" as const, codigo: "trabalho-2", titulo: "Trabalho 2" },
+  { segunda: SEMANAS.av2, tipo: "prova" as const, codigo: "av2", titulo: "AV2" },
+]
+
+export function incluirMarcosDaDisciplina(
+  eventos: EventoAcademico[],
+  periodo: Periodo,
+  aulas: Aula[],
+  periodoLetivo: PeriodoLetivo,
+) {
+  if (aulas.length === 0) return eventos
+  const disciplina = aulas[0].disciplina
+  const dias = [...new Set(aulas.map((aula) => aula.diaSemana))].sort((a, b) => a - b)
+  const feriados = feriadosDe(eventos)
+  const proximos = [...eventos]
+  for (const etapa of ETAPAS_MATERIA) {
+    const id = `${etapa.codigo}-p${periodo}-${slug(disciplina)}`
+    if (proximos.some((evento) => evento.id === id)) continue
+    const data = encontro(etapa.segunda, dias, feriados, periodoLetivo)
+    if (!data) continue
+    const aula = aulaNoDia(aulas, diaSemanaDaData(data))
+    proximos.push({
+      id,
+      tipo: etapa.tipo,
+      periodo,
+      data,
+      disciplina,
+      titulo: etapa.titulo,
+      detalhe:
+        etapa.tipo === "prova"
+          ? `Prova ${etapa.titulo} de ${disciplina}`
+          : `Entrega do ${etapa.titulo.toLowerCase()} de ${disciplina}`,
+      inicio: aula?.inicio ?? null,
+      fim: aula?.fim ?? null,
+      sala: aula?.sala ?? null,
+    })
+  }
+  return proximos.sort((a, b) => a.data.localeCompare(b.data) || a.titulo.localeCompare(b.titulo, "pt-BR"))
+}
+
+export function removerMarcosDaDisciplina(eventos: EventoAcademico[], periodo: Periodo, disciplina: string) {
+  const ids = new Set(ETAPAS_MATERIA.map((etapa) => `${etapa.codigo}-p${periodo}-${slug(disciplina)}`))
+  return eventos.filter((evento) => !ids.has(evento.id))
+}
+
 function frequenciaDas(aulas: AulaDoDia[]): FrequenciaDia | null {
   const relevantes = aulas.filter((aula) => aula.situacao !== "agendada")
   if (relevantes.length === 0) return null
@@ -219,7 +267,7 @@ export function classificarDia(opcoes: {
   const aulasGrade =
     diaSemana >= 1 && diaSemana <= 5
       ? aulasDoPeriodo(opcoes.periodo, opcoes.grade)
-          .filter((aula) => aula.diaSemana === diaSemana)
+          .filter((aula) => aula.diaSemana === diaSemana && (!aula.contaDesde || opcoes.data >= aula.contaDesde))
           .sort((a, b) => a.inicioMin - b.inicioMin)
       : []
 

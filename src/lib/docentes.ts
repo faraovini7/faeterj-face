@@ -1,5 +1,6 @@
-import { GRADE } from "./grade.ts"
-import type { Aula, Docencia, Periodo, Professor } from "./tipos"
+import { aulaAgendada, faixaDoBloco, GRADE } from "./grade.ts"
+import { rotuloDia, dataEmBarraMansa } from "./tempo.ts"
+import type { Aula, AulaExtra, Docencia, Periodo, Professor } from "./tipos"
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -16,17 +17,64 @@ export function chaveMateria(periodo: Periodo, disciplina: string) {
   return `${periodo}|${disciplina}`
 }
 
-export function materiasDaGrade() {
-  const vistas = new Set<string>()
-  const materias: { periodo: Periodo; disciplina: string; aulas: Aula[] }[] = []
+export type MateriaGrade = {
+  periodo: Periodo
+  disciplina: string
+  aulas: Aula[]
+  acrescentada: boolean
+}
+
+function mesmoNome(a: string, b: string) {
+  return a.localeCompare(b, "pt-BR", { sensitivity: "accent" }) === 0
+}
+
+function nomeMateria(valor: unknown) {
+  return typeof valor === "string" ? valor.trim().replace(/\s+/g, " ") : ""
+}
+
+export function aulasDasExtras(extras: AulaExtra[]) {
+  const aulas: Aula[] = []
+  for (const extra of extras) {
+    if (extra.diaSemana == null || extra.bloco == null) continue
+    const contaDesde = dataEmBarraMansa(extra.cadastradaEm)
+    aulas.push(
+      aulaAgendada({
+        id: extra.id,
+        periodo: extra.periodo,
+        diaSemana: extra.diaSemana,
+        bloco: extra.bloco,
+        disciplina: extra.disciplina,
+        sala: extra.sala,
+        cargaHoraria: extra.cargaHoraria,
+        ...(contaDesde ? { contaDesde } : {}),
+      }),
+    )
+  }
+  return aulas
+}
+
+export function materiasDaGrade(extras: AulaExtra[] = []): MateriaGrade[] {
+  const materias: MateriaGrade[] = []
   for (const aula of GRADE) {
-    const chave = chaveMateria(aula.periodo, aula.disciplina)
-    const existente = materias.find((item) => chaveMateria(item.periodo, item.disciplina) === chave)
+    const existente = materias.find(
+      (item) => item.periodo === aula.periodo && item.disciplina === aula.disciplina,
+    )
+    if (!existente) materias.push({ periodo: aula.periodo, disciplina: aula.disciplina, aulas: [aula], acrescentada: false })
+    else existente.aulas.push(aula)
+  }
+  for (const extra of extras) {
+    const existente = materias.find(
+      (item) => item.periodo === extra.periodo && mesmoNome(item.disciplina, extra.disciplina),
+    )
+    const aula = aulasDasExtras([extra])[0]
     if (!existente) {
-      if (vistas.has(chave)) continue
-      vistas.add(chave)
-      materias.push({ periodo: aula.periodo, disciplina: aula.disciplina, aulas: [aula] })
-    } else {
+      materias.push({
+        periodo: extra.periodo,
+        disciplina: extra.disciplina,
+        aulas: aula ? [aula] : [],
+        acrescentada: true,
+      })
+    } else if (aula && existente.acrescentada) {
       existente.aulas.push(aula)
     }
   }
@@ -64,16 +112,20 @@ export function docentesPadrao(): { professores: Professor[]; docencias: Docenci
   }
 }
 
-export function gradeComDocentes(professores: Professor[], docencias: Docencia[]) {
+export function gradeComDocentes(professores: Professor[], docencias: Docencia[], extras: AulaExtra[] = []) {
   const nomes = new Map(professores.map((professor) => [professor.id, professor.nome]))
   const porMateria = new Map<string, string | null>()
   for (const docencia of docencias) {
     porMateria.set(chaveMateria(docencia.periodo, docencia.disciplina), nomes.get(docencia.professorId) ?? null)
   }
-  return GRADE.map((aula) => ({
+  return [...GRADE, ...aulasDasExtras(extras)].map((aula) => ({
     ...aula,
     professor: porMateria.get(chaveMateria(aula.periodo, aula.disciplina)) ?? null,
   }))
+}
+
+export function gradeDaBase(db: { professores: Professor[]; docencias: Docencia[]; aulasExtras?: AulaExtra[] }) {
+  return gradeComDocentes(db.professores, db.docencias, db.aulasExtras ?? [])
 }
 
 export function validarProfessor(entrada: unknown, professores: Professor[], ignorarId?: string) {
@@ -100,8 +152,105 @@ export function validarProfessor(entrada: unknown, professores: Professor[], ign
   return { ok: true as const, dados: { nome, email } }
 }
 
-export function materiaExiste(periodo: Periodo, disciplina: string) {
-  return GRADE.some((aula) => aula.periodo === periodo && aula.disciplina === disciplina)
+export function materiaExiste(periodo: Periodo, disciplina: string, extras: AulaExtra[] = []) {
+  return (
+    GRADE.some((aula) => aula.periodo === periodo && mesmoNome(aula.disciplina, disciplina)) ||
+    extras.some((extra) => extra.periodo === periodo && mesmoNome(extra.disciplina, disciplina))
+  )
+}
+
+function numeroPedido(valor: unknown) {
+  if (typeof valor === "number") return valor
+  if (typeof valor === "string" && valor.trim() !== "") return Number(valor)
+  return Number.NaN
+}
+
+export function validarNovaMateria(entrada: unknown, extras: AulaExtra[]) {
+  if (!entrada || typeof entrada !== "object") {
+    return { ok: false as const, erro: "Envie os dados da matéria." }
+  }
+  const dados = entrada as Record<string, unknown>
+  const disciplina = nomeMateria(dados.disciplina)
+  const periodo = periodoInformado(dados.periodo)
+  if (!periodo) return { ok: false as const, erro: "Escolha o período da matéria." }
+  if (disciplina.length < 3 || disciplina.length > 120) {
+    return { ok: false as const, erro: "Informe o nome da matéria." }
+  }
+  if (materiaExiste(periodo, disciplina, extras)) {
+    return { ok: false as const, erro: "Essa matéria já está na grade deste período." }
+  }
+
+  const diaBruto = dados.diaSemana
+  const blocoBruto = dados.bloco
+  const diaAberto = diaBruto === null || diaBruto === "" || diaBruto === "sem-horario"
+  const blocoAberto = blocoBruto === null || blocoBruto === "" || blocoBruto === "sem-horario"
+  let diaSemana: 1 | 2 | 3 | 4 | 5 | null = null
+  let bloco: 1 | 2 | null = null
+  if (!diaAberto || !blocoAberto) {
+    const dia = numeroPedido(diaBruto)
+    const blocoNumero = numeroPedido(blocoBruto)
+    if (![1, 2, 3, 4, 5].includes(dia) || (blocoNumero !== 1 && blocoNumero !== 2)) {
+      return { ok: false as const, erro: "Escolha o dia e o bloco, ou deixe o horário em aberto." }
+    }
+    diaSemana = dia as 1 | 2 | 3 | 4 | 5
+    bloco = blocoNumero
+    const ocupada = disciplinaNoHorario(periodo, diaSemana, bloco, extras)
+    if (ocupada) {
+      const faixa = faixaDoBloco(bloco)
+      return {
+        ok: false as const,
+        erro: `${rotuloDia(diaSemana)}, ${faixa.inicio}–${faixa.fim}, já tem ${ocupada}.`,
+      }
+    }
+  }
+
+  const sala = typeof dados.sala === "string" ? dados.sala.trim().replace(/\s+/g, " ") : ""
+  const cargaHoraria = typeof dados.cargaHoraria === "string" ? dados.cargaHoraria.trim().replace(/\s+/g, " ") : ""
+  if (sala.length > 80 || cargaHoraria.length > 40) {
+    return { ok: false as const, erro: "A sala ou a carga horária passou do tamanho aceito." }
+  }
+  return {
+    ok: true as const,
+    dados: {
+      periodo,
+      diaSemana,
+      bloco,
+      disciplina,
+      sala: sala || "A definir",
+      cargaHoraria: cargaHoraria || "A definir",
+    },
+  }
+}
+
+export function disciplinaNoHorario(
+  periodo: Periodo,
+  diaSemana: 1 | 2 | 3 | 4 | 5,
+  bloco: 1 | 2,
+  extras: AulaExtra[],
+) {
+  const faixa = faixaDoBloco(bloco)
+  const oficial = GRADE.find(
+    (aula) => aula.periodo === periodo && aula.diaSemana === diaSemana && aula.inicio === faixa.inicio,
+  )
+  if (oficial) return oficial.disciplina
+  return extras.find((extra) => extra.periodo === periodo && extra.diaSemana === diaSemana && extra.bloco === bloco)?.disciplina ?? null
+}
+
+export function retirarMateria(extras: AulaExtra[], docencias: Docencia[], periodo: Periodo, disciplina: string) {
+  const suas = extras.filter((extra) => extra.periodo === periodo && mesmoNome(extra.disciplina, disciplina))
+  if (suas.length === 0) {
+    if (GRADE.some((aula) => aula.periodo === periodo && mesmoNome(aula.disciplina, disciplina))) {
+      return { ok: false as const, erro: "A matriz oficial permanece. Só dá para remover uma matéria acrescentada." }
+    }
+    return { ok: false as const, erro: "Matéria não encontrada." }
+  }
+  const nome = suas[0].disciplina
+  return {
+    ok: true as const,
+    disciplina: nome,
+    aulasExtras: extras.filter((extra) => !(extra.periodo === periodo && mesmoNome(extra.disciplina, nome))),
+    docencias: docencias.filter((docencia) => !(docencia.periodo === periodo && mesmoNome(docencia.disciplina, nome))),
+  }
 }
 
 export type HorarioMateria = {
@@ -116,6 +265,9 @@ export type MateriaVisao = {
   disciplina: string
   professorId: string | null
   horarios: HorarioMateria[]
+  acrescentada: boolean
+  sala: string
+  cargaHoraria: string
 }
 
 export type ProfessorVisao = Professor & {
@@ -128,12 +280,14 @@ export function periodoInformado(valor: unknown): Periodo | null {
   return null
 }
 
-export function montarVisaoDocentes(professores: Professor[], docencias: Docencia[]) {
+export function montarVisaoDocentes(professores: Professor[], docencias: Docencia[], extras: AulaExtra[] = []) {
   const ids = new Set(professores.map((professor) => professor.id))
-  const materias: MateriaVisao[] = materiasDaGrade().map((materia) => {
+  const materias: MateriaVisao[] = materiasDaGrade(extras).map((materia) => {
     const docencia = docencias.find(
-      (item) => item.periodo === materia.periodo && item.disciplina === materia.disciplina && ids.has(item.professorId),
+      (item) => item.periodo === materia.periodo && mesmoNome(item.disciplina, materia.disciplina) && ids.has(item.professorId),
     )
+    const referencia = materia.aulas[0]
+    const extra = extras.find((item) => item.periodo === materia.periodo && mesmoNome(item.disciplina, materia.disciplina))
     return {
       periodo: materia.periodo,
       disciplina: materia.disciplina,
@@ -144,6 +298,9 @@ export function montarVisaoDocentes(professores: Professor[], docencias: Docenci
         fim: aula.fim,
         sala: aula.sala,
       })),
+      acrescentada: materia.acrescentada,
+      sala: referencia?.sala ?? extra?.sala ?? "",
+      cargaHoraria: referencia?.cargaHoraria ?? extra?.cargaHoraria ?? "",
     }
   })
   const lista: ProfessorVisao[] = [...professores]
@@ -151,11 +308,15 @@ export function montarVisaoDocentes(professores: Professor[], docencias: Docenci
     .map((professor) => ({
       ...professor,
       materias: docencias
-        .filter((docencia) => docencia.professorId === professor.id && materiaExiste(docencia.periodo, docencia.disciplina))
+        .filter((docencia) => docencia.professorId === professor.id && materiaExiste(docencia.periodo, docencia.disciplina, extras))
         .map((docencia) => ({ periodo: docencia.periodo, disciplina: docencia.disciplina }))
         .sort((a, b) => a.periodo - b.periodo || a.disciplina.localeCompare(b.disciplina, "pt-BR")),
     }))
   return { professores: lista, materias }
+}
+
+export function visaoDaBase(db: { professores: Professor[]; docencias: Docencia[]; aulasExtras?: AulaExtra[] }) {
+  return montarVisaoDocentes(db.professores, db.docencias, db.aulasExtras ?? [])
 }
 
 export function definirDocencia(
@@ -164,8 +325,9 @@ export function definirDocencia(
   periodo: Periodo,
   disciplina: string,
   professorId: string | null,
+  extras: AulaExtra[] = [],
 ) {
-  if (!materiaExiste(periodo, disciplina)) {
+  if (!materiaExiste(periodo, disciplina, extras)) {
     return { ok: false as const, erro: "Essa disciplina não está na grade do período." }
   }
   if (professorId && !professores.some((professor) => professor.id === professorId)) {

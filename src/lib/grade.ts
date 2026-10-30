@@ -140,6 +140,36 @@ export const GRADE: Aula[] = [
   p5(5, 2, "Projeto Integrador II", "Laboratório de Informática", "80 horas", "Laila Alves"),
 ]
 
+export function aulaAgendada(entrada: {
+  id: string
+  periodo: Periodo
+  diaSemana: Aula["diaSemana"]
+  bloco: 1 | 2
+  disciplina: string
+  sala: string
+  cargaHoraria: string
+  professor?: string | null
+  contaDesde?: string
+}): Aula {
+  const faixa = BLOCOS[entrada.bloco]
+  return {
+    id: entrada.id,
+    periodo: entrada.periodo,
+    diaSemana: entrada.diaSemana,
+    disciplina: entrada.disciplina,
+    professor: entrada.professor ?? null,
+    sala: entrada.sala,
+    cargaHoraria: entrada.cargaHoraria,
+    modulo: MODULOS[entrada.periodo],
+    ...(entrada.contaDesde ? { contaDesde: entrada.contaDesde } : {}),
+    ...faixa,
+  }
+}
+
+export function faixaDoBloco(bloco: 1 | 2) {
+  return BLOCOS[bloco]
+}
+
 export function aulasDoPeriodo(periodo: Periodo, grade: Aula[] = GRADE) {
   return grade.filter((aulaAtual) => aulaAtual.periodo === periodo)
 }

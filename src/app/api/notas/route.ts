@@ -1,5 +1,6 @@
 import { connection } from "next/server"
 import { disciplinasDoPeriodo } from "@/lib/calendario"
+import { gradeDaBase } from "@/lib/docentes"
 import { validarNota } from "@/lib/notas"
 import { alterarBase } from "@/lib/store"
 import type { Nota } from "@/lib/tipos"
@@ -11,7 +12,7 @@ export async function POST(request: Request) {
   const resultado = await alterarBase((db) => {
     const aluno = db.alunos.find((item) => item.id === alunoId)
     if (!aluno) return { ok: false as const, status: 404, erro: "Aluno não encontrado." }
-    const disciplinas = disciplinasDoPeriodo(aluno.periodo).map((item) => item.disciplina)
+    const disciplinas = disciplinasDoPeriodo(aluno.periodo, gradeDaBase(db)).map((item) => item.disciplina)
     const validado = validarNota(corpo, disciplinas)
     if (!validado.ok) return { ok: false as const, status: 400, erro: validado.erro }
 

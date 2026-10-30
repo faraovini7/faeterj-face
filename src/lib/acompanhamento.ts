@@ -1,4 +1,4 @@
-import { gradeComDocentes } from "./docentes.ts"
+import { gradeDaBase } from "./docentes.ts"
 import { calcularIdade, idadePorExtenso } from "./idade.ts"
 import { disciplinasDoPeriodo, feriadosDe, montarMes, type DiaCalendario } from "./calendario.ts"
 import {
@@ -132,7 +132,7 @@ export function montarAcompanhamento(opcoes: {
   const inicio = inicioFrequenciaAluno(aluno.cadastradoEm, periodo)
   const presencas = opcoes.db.presencas.filter((presenca) => presenca.alunoId === aluno.id)
   const consulta = temPresenca(presencas)
-  const grade = gradeComDocentes(opcoes.db.professores ?? [], opcoes.db.docencias ?? [])
+  const grade = gradeDaBase(opcoes.db)
   const frequencia = resumirFrequencia(
     contarFrequencia({
       aulas: disciplinasDoPeriodo(aluno.periodo, grade).flatMap((item) => item.aulas),

@@ -1,5 +1,5 @@
 import { connection } from "next/server"
-import { montarVisaoDocentes, validarProfessor } from "@/lib/docentes"
+import { validarProfessor, visaoDaBase } from "@/lib/docentes"
 import { alterarBase } from "@/lib/store"
 
 type Contexto = { params: Promise<{ id: string }> }
@@ -18,7 +18,7 @@ export async function PATCH(request: Request, contexto: Contexto) {
       nome: validado.dados.nome,
       email: validado.dados.email,
     }
-    return { ok: true as const, visao: montarVisaoDocentes(db.professores, db.docencias) }
+    return { ok: true as const, visao: visaoDaBase(db) }
   })
   if (!resultado.ok) return Response.json({ erro: resultado.erro }, { status: resultado.status })
   return Response.json(resultado.visao)
@@ -32,7 +32,7 @@ export async function DELETE(_request: Request, contexto: Contexto) {
     if (!existe) return { ok: false as const, status: 404, erro: "Professor não encontrado." }
     db.professores = db.professores.filter((professor) => professor.id !== id)
     db.docencias = db.docencias.filter((docencia) => docencia.professorId !== id)
-    return { ok: true as const, visao: montarVisaoDocentes(db.professores, db.docencias) }
+    return { ok: true as const, visao: visaoDaBase(db) }
   })
   if (!resultado.ok) return Response.json({ erro: resultado.erro }, { status: resultado.status })
   return Response.json(resultado.visao)

@@ -1,6 +1,8 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { definirDocencia, docentesPadrao, gradeComDocentes, montarVisaoDocentes, validarProfessor } from "./docentes.ts"
+import { incluirMarcosDaDisciplina, PERIODO_LETIVO_PADRAO, removerMarcosDaDisciplina } from "./calendario.ts"
+import { definirDocencia, docentesPadrao, gradeComDocentes, montarVisaoDocentes, retirarMateria, validarNovaMateria, validarProfessor } from "./docentes.ts"
+import { aulaAgendada } from "./grade.ts"
 
 test("o cadastro inicial traz Claudinéia em Ética e Edgar em Redes", () => {
   const { professores, docencias } = docentesPadrao()
@@ -55,6 +57,97 @@ test("a matéria sem docente no padrão continua sem professor", () => {
   assert.equal(metodologia?.professorId, null)
   const aula = gradeComDocentes(professores, docencias).find((item) => item.disciplina.startsWith("Metodologia"))
   assert.equal(aula?.professor, null)
+})
+
+test("acrescenta matéria com horário em aberto e recusa horário ocupado", () => {
+  const aberta = validarNovaMateria(
+    {
+      disciplina: "Inteligência Artificial",
+      periodo: 1,
+      diaSemana: null,
+      bloco: null,
+      sala: "Sala 8",
+      cargaHoraria: "40 horas",
+    },
+    [],
+  )
+  assert.equal(aberta.ok, true)
+  if (!aberta.ok) return
+  const extra = { id: "extra-ia", cadastradaEm: "2026-10-30T18:00:00.000Z", ...aberta.dados }
+  const { professores } = docentesPadrao()
+  const pablo = professores.find((professor) => professor.nome === "Pablo Cotrim")
+  assert.ok(pablo)
+  const definido = definirDocencia([], professores, 1, extra.disciplina, pablo.id, [extra])
+  assert.equal(definido.ok, true)
+  if (!definido.ok) return
+  const visao = montarVisaoDocentes(professores, definido.docencias, [extra])
+  const materia = visao.materias.find((item) => item.disciplina === "Inteligência Artificial")
+  assert.equal(materia?.acrescentada, true)
+  assert.equal(materia?.horarios.length, 0)
+  assert.equal(materia?.professorId, pablo.id)
+
+  const ocupado = validarNovaMateria(
+    { disciplina: "Computação Gráfica", periodo: 1, diaSemana: 1, bloco: 1, sala: "", cargaHoraria: "" },
+    [],
+  )
+  assert.equal(ocupado.ok, false)
+  if (ocupado.ok) return
+  assert.match(ocupado.erro, /Metodologia/)
+
+  const repetida = validarNovaMateria(
+    {
+      disciplina: "metodologia da pesquisa científico-tecnológica",
+      periodo: 1,
+      diaSemana: null,
+      bloco: null,
+    },
+    [],
+  )
+  assert.equal(repetida.ok, false)
+})
+
+test("matéria com horário entra na grade e a oficial não sai", () => {
+  const extra = {
+    id: "extra-ia",
+    periodo: 1 as const,
+    diaSemana: 1 as const,
+    bloco: 1 as const,
+    disciplina: "Inteligência Artificial",
+    sala: "Sala 8",
+    cargaHoraria: "40 horas",
+    cadastradaEm: "2026-10-30T18:00:00.000Z",
+  }
+  const { professores } = docentesPadrao()
+  const pablo = professores.find((professor) => professor.nome === "Pablo Cotrim")
+  assert.ok(pablo)
+  const grade = gradeComDocentes(
+    professores,
+    [{ professorId: pablo.id, periodo: 1, disciplina: extra.disciplina }],
+    [extra],
+  )
+  const aula = grade.find((item) => item.id === extra.id)
+  assert.equal(aula?.professor, "Pablo Cotrim")
+  assert.equal(aula?.inicio, "19:00")
+  assert.ok(aula?.contaDesde)
+  const retirada = retirarMateria([extra], [{ professorId: pablo.id, periodo: 1, disciplina: extra.disciplina }], 1, extra.disciplina)
+  assert.equal(retirada.ok, true)
+  if (!retirada.ok) return
+  assert.equal(retirada.aulasExtras.length, 0)
+  assert.equal(retirada.docencias.length, 0)
+  assert.equal(retirarMateria([], [], 3, "Ética e Cidadania").ok, false)
+
+  const marcada = aulaAgendada({
+    id: extra.id,
+    periodo: 1,
+    diaSemana: 1,
+    bloco: 1,
+    disciplina: extra.disciplina,
+    sala: extra.sala,
+    cargaHoraria: extra.cargaHoraria,
+  })
+  const eventos = incluirMarcosDaDisciplina([], 1, [marcada], PERIODO_LETIVO_PADRAO)
+  assert.equal(eventos.find((evento) => evento.titulo === "AV1")?.data, "2026-09-21")
+  assert.equal(removerMarcosDaDisciplina(eventos, 1, extra.disciplina).length, 0)
 })
 
 test("rejeita professor sem nome e nome repetido", () => {

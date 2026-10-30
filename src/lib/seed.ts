@@ -187,5 +187,6 @@ export function seedDatabase(): Database {
     calendario,
     professores: docentes.professores,
     docencias: docentes.docencias,
+    aulasExtras: [],
   }
 }

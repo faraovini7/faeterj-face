@@ -1,7 +1,7 @@
 import { connection } from "next/server"
 import { alunoPublico } from "@/lib/alunos"
 import { descritorValido, identificarAluno } from "@/lib/biometria/comparar"
-import { gradeComDocentes } from "@/lib/docentes"
+import { gradeDaBase } from "@/lib/docentes"
 import { MODULOS, resolverCheckin, resultadoDaPresenca } from "@/lib/grade"
 import { calcularIdade, idadePorExtenso } from "@/lib/idade"
 import { alterarBase } from "@/lib/store"
@@ -35,7 +35,7 @@ export async function POST(request: Request) {
     }
 
     const aluno = identificado.aluno
-    const gradeAtual = gradeComDocentes(db.professores, db.docencias)
+    const gradeAtual = gradeDaBase(db)
     const grade = resolverCheckin(aluno.periodo, relogio, gradeAtual)
     const idade = calcularIdade(aluno.nascimento, relogio.data)
     let presenca: Presenca | null = null

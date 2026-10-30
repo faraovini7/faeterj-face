@@ -64,6 +64,21 @@ test("frequência dentro, abaixo e irrecuperável", () => {
   assert.equal(aguardando.situacao, "aguardando")
 })
 
+test("aula acrescentada só conta a partir do dia em que entrou", () => {
+  const base = GRADE.find((aula) => aula.periodo === 1 && aula.diaSemana === 1)
+  assert.ok(base)
+  const contagem = contarFrequencia({
+    aulas: [{ ...base, id: "extra-1", contaDesde: "2026-10-26" }],
+    inicio: "2026-08-03",
+    fim: "2026-10-30",
+    hoje: "2026-10-30",
+    minutosAgora: 23 * 60,
+    feriados: new Set(),
+    temPresenca: () => false,
+  })
+  assert.equal(contagem.total, 1)
+})
+
 test("feriado não entra na conta da frequência", () => {
   const aula = GRADE.find((item) => item.id === "p1-d1-b2")
   assert.ok(aula)

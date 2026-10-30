@@ -83,6 +83,17 @@ export type Docencia = {
   disciplina: string
 }
 
+export type AulaExtra = {
+  id: string
+  periodo: Periodo
+  diaSemana: 1 | 2 | 3 | 4 | 5 | null
+  bloco: 1 | 2 | null
+  disciplina: string
+  sala: string
+  cargaHoraria: string
+  cadastradaEm: string
+}
+
 export type Database = {
   periodoLetivo: PeriodoLetivo
   alunos: Aluno[]
@@ -91,6 +102,7 @@ export type Database = {
   calendario: EventoAcademico[]
   professores: Professor[]
   docencias: Docencia[]
+  aulasExtras: AulaExtra[]
 }
 
 export type Relogio = {
@@ -113,6 +125,7 @@ export type Aula = {
   sala: string
   cargaHoraria: string
   modulo: string
+  contaDesde?: string
 }
 
 export type ResultadoGrade = {

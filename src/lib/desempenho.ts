@@ -86,8 +86,10 @@ export function contarFrequencia(opcoes: {
   let total = 0
   if (opcoes.inicio <= opcoes.fim) {
     for (const aula of opcoes.aulas) {
-      const delta = (aula.diaSemana - diaSemanaDaData(opcoes.inicio) + 7) % 7
-      let data = somarDias(opcoes.inicio, delta)
+      const inicio = aula.contaDesde && aula.contaDesde > opcoes.inicio ? aula.contaDesde : opcoes.inicio
+      if (inicio > opcoes.fim) continue
+      const delta = (aula.diaSemana - diaSemanaDaData(inicio) + 7) % 7
+      let data = somarDias(inicio, delta)
       while (data <= opcoes.fim) {
         if (!opcoes.feriados.has(data)) {
           total += 1

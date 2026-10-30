@@ -1,5 +1,5 @@
 import { connection } from "next/server"
-import { definirDocencia, montarVisaoDocentes, periodoInformado } from "@/lib/docentes"
+import { definirDocencia, periodoInformado, visaoDaBase } from "@/lib/docentes"
 import { alterarBase } from "@/lib/store"
 
 export async function PUT(request: Request) {
@@ -13,10 +13,10 @@ export async function PUT(request: Request) {
   }
 
   const resultado = await alterarBase((db) => {
-    const definido = definirDocencia(db.docencias, db.professores, periodo, disciplina, professorId)
+    const definido = definirDocencia(db.docencias, db.professores, periodo, disciplina, professorId, db.aulasExtras)
     if (!definido.ok) return { ok: false as const, status: 400, erro: definido.erro }
     db.docencias = definido.docencias
-    return { ok: true as const, visao: montarVisaoDocentes(db.professores, db.docencias) }
+    return { ok: true as const, visao: visaoDaBase(db) }
   })
   if (!resultado.ok) return Response.json({ erro: resultado.erro }, { status: resultado.status })
   return Response.json(resultado.visao)

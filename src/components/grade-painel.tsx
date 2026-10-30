@@ -13,6 +13,7 @@ type Resposta = {
     periodo: Periodo
     modulo: string
     aulas: Aula[]
+    semHorario: { disciplina: string; professor: string | null; sala: string; cargaHoraria: string }[]
     agora: ResultadoGrade
   }[]
 }
@@ -87,6 +88,23 @@ export function GradePainel() {
               </ul>
             )}
           </section>
+
+          {selecionado.semHorario.length > 0 ? (
+            <section className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-[#d3e2f0]">
+              <h2 className="text-sm font-semibold">Matérias acrescentadas, com horário em aberto</h2>
+              <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+                {selecionado.semHorario.map((item) => (
+                  <li key={item.disciplina} className="rounded-xl bg-[#f1f5f9] px-3 py-2">
+                    <p className="text-sm font-semibold">{item.disciplina}</p>
+                    <p className="text-sm text-[#026bbf]">{item.professor ?? "Sem docente"}</p>
+                    <p className="text-xs text-[#3e5a73]">
+                      {item.sala} · {item.cargaHoraria}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
 
           <section className="rounded-2xl bg-[#01304f] p-5 text-white">
             <p className="text-xs font-semibold tracking-[0.14em] text-[#8ec8f5] uppercase">
