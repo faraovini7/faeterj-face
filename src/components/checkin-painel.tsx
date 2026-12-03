@@ -24,6 +24,8 @@ type CheckinOk = {
   mensagem: string
   distancia: number
   jaRegistrada: boolean
+  relogio: { hora: string }
+  presenca: { hora: string } | null
 }
 
 const DURACAO_LEITURA_MS = 2300
@@ -43,9 +45,10 @@ const EXEMPLO: CartaoDados = {
     foto: null,
     idade: calcularIdade("2006-11-02", "2026-10-26"),
   },
-  grade: resolverCheckin(1, { diaSemana: 1, data: "2026-10-26", hora: "19:16", minutos: 19 * 60 + 16 }),
+  grade: resolverCheckin(1, { diaSemana: 2, data: "2026-10-27", hora: "19:16", minutos: 19 * 60 + 16 }),
   mensagem: "",
-  biometria: "Cartão ilustrativo de uma segunda-feira às 19:16. Não é uma leitura da câmera.",
+  biometria: "Cartão ilustrativo de uma terça-feira às 19:16. Não é uma leitura da câmera.",
+  horaEntrada: "19:16",
 }
 
 EXEMPLO.mensagem = EXEMPLO.grade.mensagem
@@ -241,6 +244,7 @@ export function CheckinPainel() {
         grade: dados.grade,
         mensagem: dados.mensagem,
         biometria: "Identidade confirmada pela biometria facial.",
+        horaEntrada: dados.presenca?.hora ?? dados.relogio.hora,
       })
       setErro(null)
       setStatus(statusDoCheckin(dados))
@@ -301,9 +305,8 @@ export function CheckinPainel() {
           <p className="text-sm font-semibold tracking-wide text-[#026bbf] uppercase">Check-in acadêmico</p>
           <h1 className="mt-1 text-3xl font-semibold">Biometria na entrada da aula</h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-[#3e5a73]">
-            O rosto identifica o aluno. O cartão mostra o nome, o período, a idade, a disciplina da grade neste
-            dia e horário e o docente, quando a disciplina já tem professor definido. Se a leitura passar do início
-            da aula, o aviso de atraso aparece no cartão.
+            O rosto identifica o aluno. O cartão mostra o nome, a idade, a turma, o horário, a sala e o nome do
+            professor. Se a leitura passar do início da aula, o aviso de atraso aparece no cartão.
           </p>
         </div>
         <div className="rounded-2xl bg-[#01304f] px-4 py-3 text-white">
@@ -382,9 +385,10 @@ export function CheckinPainel() {
               <ul className="mt-3 space-y-2 text-sm leading-6 text-[#3e5a73]">
                 <li>A varredura aparece no rosto e o cartão só entra depois da leitura</li>
                 <li>Nome do aluno reconhecido pela biometria</li>
-                <li>Período que está cursando e o módulo da matriz</li>
                 <li>Idade calculada pela data de nascimento</li>
-                <li>Disciplina, sala e horário da grade no momento do check-in</li>
+                <li>Turma, com o período e o módulo</li>
+                <li>Horário da entrada e da aula</li>
+                <li>Sala e nome do professor</li>
                 <li>Aviso de atraso quando a entrada passa do início da aula</li>
               </ul>
             </section>

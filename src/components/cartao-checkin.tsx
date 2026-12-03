@@ -12,12 +12,20 @@ export type CartaoDados = {
   grade: ResultadoGrade
   mensagem: string
   biometria: string
+  horaEntrada?: string
 }
 
 export function CartaoCheckin({ dados, exemplo = false }: { dados: CartaoDados; exemplo?: boolean }) {
   const atraso = dados.grade.situacao === "atraso"
   const idade = dados.aluno.idadeTexto ?? idadePorExtenso(dados.aluno.idade)
   const modulo = dados.aluno.modulo ?? MODULOS[dados.aluno.periodo]
+  const aula = dados.grade.aula
+  const horario = aula
+    ? dados.horaEntrada
+      ? `${dados.horaEntrada} · aula ${aula.inicio}–${aula.fim}`
+      : `${aula.inicio}–${aula.fim}`
+    : "Sem aula neste horário"
+  const professor = aula?.professor ?? (aula ? "Sem professor definido" : "Sem aula neste horário")
 
   return (
     <article
@@ -56,29 +64,39 @@ export function CartaoCheckin({ dados, exemplo = false }: { dados: CartaoDados; 
             </dd>
           </div>
           <div className="col-span-2">
-            <dt className="text-[#3e5a73]">Período</dt>
-            <dd data-testid="periodo-aluno" className="font-semibold">
+            <dt className="text-[#3e5a73]">Turma</dt>
+            <dd data-testid="turma-checkin" className="font-semibold">
               {dados.aluno.periodo}º período · {modulo}
             </dd>
           </div>
         </dl>
       </div>
-      {dados.grade.aula ? (
-        <div className="mx-5 mb-4 rounded-xl bg-[#f1f5f9] p-4">
-          <p className="text-xs font-semibold tracking-wide text-[#026bbf] uppercase">{dados.grade.rotuloAula}</p>
-          <p data-testid="aula-checkin" className="mt-1 text-lg font-semibold">
-            {dados.grade.aula.disciplina}
-          </p>
-          {dados.grade.aula.professor ? (
-            <p data-testid="docente-checkin" className="mt-1 text-sm font-medium text-[#01304f]">
-              Docente: {dados.grade.aula.professor}
-            </p>
-          ) : null}
-          <p className="mt-1 text-sm text-[#3e5a73]">
-            {dados.grade.aula.inicio}–{dados.grade.aula.fim} · {dados.grade.aula.sala}
-          </p>
+      <dl className="mx-5 mb-4 grid grid-cols-2 gap-3 rounded-xl bg-[#f1f5f9] p-4 text-sm">
+        <div className="col-span-2">
+          <dt className="text-[#3e5a73]">Matéria</dt>
+          <dd data-testid="aula-checkin" className="text-lg font-semibold">
+            {dados.grade.aula?.disciplina ?? "Sem aula neste horário"}
+          </dd>
         </div>
-      ) : null}
+        <div>
+          <dt className="text-[#3e5a73]">Horário</dt>
+          <dd data-testid="horario-checkin" className="font-semibold">
+            {horario}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-[#3e5a73]">Sala</dt>
+          <dd data-testid="sala-checkin" className="font-semibold">
+            {dados.grade.aula?.sala ?? "Sem aula neste horário"}
+          </dd>
+        </div>
+        <div className="col-span-2">
+          <dt className="text-[#3e5a73]">Professor</dt>
+          <dd data-testid="docente-checkin" className="font-semibold text-[#01304f]">
+            {professor}
+          </dd>
+        </div>
+      </dl>
       <div
         data-testid={atraso ? "aviso-atraso" : "aviso-checkin"}
         role="status"
