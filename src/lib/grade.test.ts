@@ -8,12 +8,23 @@ function relogio(diaSemana: number, hora: string): Relogio {
   return { diaSemana, data: "2026-10-26", hora, minutos: h * 60 + m }
 }
 
-test("a grade cobre os cinco períodos em dez horários noturnos", () => {
-  for (const periodo of [1, 2, 3, 4, 5]) {
+test("a grade cobre os blocos noturnos e a Eletiva II fica na quinta", () => {
+  for (const periodo of [1, 2, 3, 4]) {
     const aulas = GRADE.filter((aula) => aula.periodo === periodo)
     assert.equal(aulas.length, 10)
     assert.ok(aulas.every((aula) => aula.inicio === "19:00" || aula.inicio === "20:50"))
   }
+  const quinto = GRADE.filter((aula) => aula.periodo === 5)
+  assert.equal(quinto.length, 9)
+  assert.deepEqual(
+    quinto.filter((aula) => aula.diaSemana === 3).map((aula) => `${aula.inicio} ${aula.disciplina}`),
+    ["19:00 Projeto Integrador II"],
+  )
+  const eletiva = quinto.find((aula) => aula.disciplina === "Eletiva II")
+  assert.equal(eletiva?.diaSemana, 4)
+  assert.equal(eletiva?.inicio, "20:50")
+  assert.equal(eletiva?.fim, "22:30")
+  assert.equal(eletiva?.sala, "Sala 6")
 })
 
 test("check-in no minuto de início é pontual", () => {

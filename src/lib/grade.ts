@@ -133,9 +133,8 @@ export const GRADE: Aula[] = [
   p5(2, 1, "Logística e Economia Digital", "Sala 6", "40 horas"),
   p5(2, 2, "Governança de TI", "Sala 2", "60 horas"),
   p5(3, 1, "Projeto Integrador II", "Laboratório de Informática", "80 horas", "Laila Alves"),
-  p5(3, 2, "Eletiva II", "Sala 6", "40 horas"),
   p5(4, 1, "Qualidade e Testes de Software", "Laboratório de Informática", "60 horas", "Diogo Toral"),
-  p5(4, 2, "Programação e Design para Web III", "Laboratório de Informática", "80 horas"),
+  p5(4, 2, "Eletiva II", "Sala 6", "40 horas"),
   p5(5, 1, "Governança de TI", "Sala 2", "60 horas"),
   p5(5, 2, "Projeto Integrador II", "Laboratório de Informática", "80 horas", "Laila Alves"),
 ]
