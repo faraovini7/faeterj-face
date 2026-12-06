@@ -1,0 +1,17 @@
+{
+  "name": "cinelista",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "test": "node --test lib/validar.test.js"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "1.2.2",
+    "next": "16.4.3",
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
+  }
+}
